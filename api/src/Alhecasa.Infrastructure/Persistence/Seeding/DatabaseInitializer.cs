@@ -271,7 +271,7 @@ public static class DatabaseInitializer
     /// <summary>
     /// Siembra unos anuncios de ejemplo para la barra lateral (solo desarrollo): distintas páginas, con y sin imagen, uno
     /// programado y uno apagado. Solo se crean si la tabla está vacía (sin contar los borrados), así que lo que el
-    /// administrador edite o elimine se respeta.
+    /// administrador edite o elimine se respeta. Si ya hay anuncios, solo se pone la foto a los de ejemplo que no tengan.
     /// </summary>
     private static async Task EnsureSampleAdvertisementsAsync(
         AlhecasaDbContext db,
@@ -281,11 +281,8 @@ public static class DatabaseInitializer
         string? imagesFolder,
         CancellationToken cancellationToken)
     {
-        if (await db.Advertisements.IgnoreQueryFilters().AnyAsync(cancellationToken))
-        {
-            return;
-        }
-
+        // Sin contar los borrados: lo que el administrador elimine no se vuelve a crear.
+        var alreadySeeded = await db.Advertisements.IgnoreQueryFilters().AnyAsync(cancellationToken);
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         const AdPlacement Home = AdPlacement.Landing | AdPlacement.Zones | AdPlacement.PropertyDetail;
         const AdPlacement Business = AdPlacement.AgencyPage | AdPlacement.Workspace | AdPlacement.Zones;
@@ -300,12 +297,45 @@ public static class DatabaseInitializer
             (new AdvertisementData("Mudanzas en tu colonia", "Cotiza sin costo y recibe respuesta el mismo día.",
                 "Pedir cotización", "https://example.com/mudanzas", Business | AdPlacement.PropertyDetail, 2, null, null), "03"),
             (new AdvertisementData("Remodelación y pintura", "Renueva tu propiedad antes de venderla o rentarla.",
-                "Conocer más", "https://example.com/remodelacion", AdPlacement.Workspace | AdPlacement.AgencyPage, 3, null, null), null),
+                "Conocer más", "https://example.com/remodelacion", AdPlacement.Workspace | AdPlacement.AgencyPage, 3, null, null), "05"),
             (new AdvertisementData("Avalúos certificados", "Conoce el valor real de tu propiedad con un perito registrado.",
                 "Solicitar avalúo", "https://example.com/avaluos", AdPlacement.Landing, 4, today.AddDays(30), null), "04"),
             (new AdvertisementData("Promoción de invierno", "Descuento en destacados por temporada.",
-                "Ver promoción", "https://example.com/promocion", AdPlacement.Landing, 5, null, null, IsActive: false), null),
+                "Ver promoción", "https://example.com/promocion", AdPlacement.Landing, 5, null, null, IsActive: false), "06"),
         };
+
+        if (alreadySeeded)
+        {
+            // Ya hay anuncios: a un ejemplo que todavía no tenga foto se le pone la de su carpeta (como las propiedades de ejemplo).
+            var assigned = 0;
+            foreach (var (data, imageFolder) in samples)
+            {
+                if (imagesFolder is null || imageFolder is null)
+                {
+                    continue;
+                }
+
+                var advertisement = await db.Advertisements.FirstOrDefaultAsync(a => a.Title == data.Title, cancellationToken);
+                if (advertisement is null || advertisement.HasImage)
+                {
+                    continue;
+                }
+
+                if (await SaveFirstImageAsync(Path.Combine(imagesFolder, imageFolder), storage, cancellationToken) is { } image)
+                {
+                    advertisement.SetImage(image.Key, image.ContentType);
+                    assigned++;
+                }
+            }
+
+            if (assigned > 0)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                logger.LogInformation("Seeded images for {Count} sample advertisements.", assigned);
+            }
+
+            return;
+        }
 
         foreach (var (data, imageFolder) in samples)
         {
