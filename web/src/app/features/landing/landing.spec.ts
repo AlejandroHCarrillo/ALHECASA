@@ -418,6 +418,16 @@ describe('Landing', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="register-header"]')?.textContent).toContain('Publica gratis');
     expect(fixture.nativeElement.querySelector('[data-testid="register-hero"]')?.textContent).toContain('Publica tu anuncio gratis');
   });
+
+  it('puts the advertising sidebar of its page (Landing) next to the content', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      await open();
+      http.expectOne((r) => r.url === `${environment.apiUrl}/public/ads` && r.params.get('placement') === 'Landing');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('guestMatch: la portada solo coincide sin sesión', () => {

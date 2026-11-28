@@ -47,6 +47,17 @@ Referencia de los endpoints de la API de ALHECASA. Para instalar y ejecutar, con
 | `POST` | `/api/plans` | `PlatformAdmin` | Crear un plan |
 | `PUT` | `/api/plans/{id}` | `PlatformAdmin` | Editar un plan |
 | `DELETE` | `/api/plans/{id}` | `PlatformAdmin` | Eliminar un plan (borrado lógico) |
+| `GET` | `/api/advertisements` | `PlatformAdmin` | Anuncios de la barra lateral derecha, paginados, con búsqueda |
+| `GET` | `/api/advertisements/{id}` | `PlatformAdmin` | Detalle de un anuncio, con sus vistas y clics |
+| `POST` | `/api/advertisements` | `PlatformAdmin` | Crear un anuncio |
+| `PUT` | `/api/advertisements/{id}` | `PlatformAdmin` | Editar un anuncio |
+| `DELETE` | `/api/advertisements/{id}` | `PlatformAdmin` | Eliminar un anuncio (borrado lógico) |
+| `PUT` | `/api/advertisements/{id}/image` | `PlatformAdmin` | Subir o reemplazar la imagen de un anuncio |
+| `DELETE` | `/api/advertisements/{id}/image` | `PlatformAdmin` | Quitar la imagen de un anuncio |
+| `GET` | `/api/public/ads?placement=…` | Público (120 solicitudes por minuto por IP) | Anuncios que se muestran hoy en una página |
+| `GET` | `/api/public/ads/{id}/image` | Público (120 solicitudes por minuto por IP) | Imagen de un anuncio |
+| `POST` | `/api/public/ads/views` | Público (120 solicitudes por minuto por IP) | Contar una vista de cada anuncio mostrado |
+| `POST` | `/api/public/ads/{id}/click` | Público (120 solicitudes por minuto por IP) | Contar un clic en un anuncio |
 | `GET` | `/api/dashboard` | `AgencyAdmin`, `Supervisor`, `Seller` | Resumen de la inmobiliaria: propiedades por estado y solicitudes por etapa |
 | `GET` | `/api/billing/me` | `AgencyAdmin`, `Supervisor`, `Seller` | Plan de la cuenta y lo que lleva usado |
 | `GET` | `/api/billing/plans` | `AgencyAdmin` | Planes que la cuenta puede comprar |
@@ -744,6 +755,58 @@ Cuerpo:
 ### Topes de publicaciones
 
 `POST /api/properties` responde `422` cuando la cuenta ya tiene tantas propiedades como permite su plan de publicaciones vigente (`listings.limit`). Sin contratación vigente, el tope de un particular es el del plan gratuito (3 por omisión; `AccountLimits:IndividualMaxProperties` solo se usa si no existe un plan gratuito) y una inmobiliaria no tiene tope. El mensaje de `detail` está en español y sirve para mostrarse.
+
+## Publicidad
+
+La barra lateral derecha de las páginas muestra anuncios que administra **solo el administrador de plataforma** (pantalla `/publicidad`). Un anuncio es una tarjeta: imagen opcional, título, texto corto y un botón con un enlace. No se admite HTML ni scripts: el texto se muestra siempre como texto simple.
+
+### Objeto `Advertisement`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | guid | |
+| `title` | texto | Obligatorio, máx. 100 |
+| `text` | texto o `null` | Máx. 300 |
+| `buttonLabel` | texto | Obligatorio, máx. 40 |
+| `targetUrl` | texto | Obligatorio, máx. 500. Solo direcciones `http` o `https` con dominio (`javascript:`, `data:` y similares se rechazan) |
+| `placements` | lista de texto | Obligatoria, al menos una: `Landing` (portada), `Zones` (páginas por ciudad y colonia), `PropertyDetail` (detalle de una publicación), `AgencyPage` (publicaciones de una inmobiliaria) y `Workspace` (área de trabajo con sesión) |
+| `sortOrder` | entero | 0 a 9,999. El menor sale primero; a igual orden, el más antiguo |
+| `startsOn`, `endsOn` | fecha `aaaa-mm-dd` o `null` | Vigencia. Son **días completos y ambos se incluyen**, y se comparan con la fecha de hoy **en UTC**. `endsOn` no puede ser anterior a `startsOn`. Sin fechas el anuncio no vence |
+| `isActive` | booleano | `true` por defecto |
+| `status` | texto | Solo lectura, según la fecha de hoy: `Inactive` (apagado), `Scheduled` (aún no inicia), `Active` o `Expired` (ya terminó) |
+| `hasImage` | booleano | Solo lectura |
+| `viewCount`, `clickCount` | entero | Solo lectura: vistas y clics acumulados |
+| `createdAt`, `updatedAt` | fecha | |
+
+### `GET /api/advertisements`
+
+Solo `PlatformAdmin`. Parámetros: `search` (por título o texto), `page` (1 por omisión) y `pageSize` (10 por omisión, máx. 100). Devuelve el mismo formato paginado que los demás catálogos, con los anuncios activos, programados, vencidos y apagados, por sortOrder y después por título. `GET /api/advertisements/{id}` devuelve un objeto `Advertisement` (`404` si no existe).
+
+### `POST /api/advertisements`, `PUT /api/advertisements/{id}`
+
+Solo `PlatformAdmin`. Cuerpo: `title`, `text`, `buttonLabel`, `targetUrl`, `placements`, `sortOrder`, `startsOn`, `endsOn` e `isActive`. **Respuesta `201` / `200`:** objeto `Advertisement`. **Errores:** `400` (validación), `401`, `403`, `404`.
+
+### `DELETE /api/advertisements/{id}`
+
+Solo `PlatformAdmin`. Eliminación **lógica**: el anuncio deja de mostrarse y de aparecer en la lista. **Respuesta `204`.**
+
+### `PUT /api/advertisements/{id}/image`, `DELETE /api/advertisements/{id}/image`
+
+Solo `PlatformAdmin`. `PUT` recibe `multipart/form-data` con el campo `file`: JPEG, PNG o WebP de hasta 5 MB (se valida el contenido del archivo, no solo la extensión); reemplaza la imagen anterior. `DELETE` quita la imagen. **Respuesta `200`:** objeto `Advertisement`. **Errores:** `400` (archivo inválido o ausente), `401`, `403`, `404`.
+
+### `GET /api/public/ads`
+
+Público. `placement` (obligatorio, una de las páginas de arriba; otro valor responde `400`). Devuelve, **sin paginar**, los anuncios que se muestran **hoy** en esa página: activos y dentro de su vigencia, por orden de aparición, **máximo 6**. Cada elemento trae solo lo que necesita un visitante: `id`, `title`, `text`, `buttonLabel`, `targetUrl` y `hasImage`; nunca las cifras, las fechas ni las páginas.
+
+### `GET /api/public/ads/{id}/image`
+
+Público. La imagen del anuncio, con `ETag` (el navegador la revalida y recibe `304` si no cambió) y `X-Content-Type-Options: nosniff`. Se sirve aunque el anuncio esté apagado, programado o vencido, para que el administrador la vea al editarlo; `404` si el anuncio no existe, está eliminado o no tiene imagen.
+
+### `POST /api/public/ads/views`, `POST /api/public/ads/{id}/click`
+
+Públicos. `views` recibe `{ "ids": [guid, …] }` (máximo 20 por solicitud, `400` si se pasa) y suma **una vista** a cada anuncio que se muestre hoy; los demás se ignoran. `click` suma **un clic** y responde `204`, o `404` si el anuncio no existe o no se muestra hoy. Los dos usan un incremento atómico en la base de datos.
+
+**Límites de las cifras:** son aproximadas. Se cuenta una vista por página abierta, sin filtrar robots ni visitas repetidas, y cualquiera puede llamar a estos endpoints (solo los frena el límite de solicitudes por IP). No sirven para facturar a un anunciante.
 
 ---
 ## Salud

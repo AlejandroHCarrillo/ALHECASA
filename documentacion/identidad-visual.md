@@ -27,21 +27,21 @@ Ambas son variables y se sirven desde la propia aplicación (paquetes `@fontsour
 
 ## Logo
 
-Isotipo: una casa azul con una cinta verde petróleo a la izquierda y una ventana recortada. El nombre va en mayúsculas, Manrope extranegrita.
+Isotipo: una casa azul con una cinta verde a la izquierda y una ventana recortada. Es la imagen de marca (`web/public/images/logo.png`) recortada sin el texto «BIENES RAÍCES». El nombre ALHECASA va en mayúsculas, Manrope extranegrita, junto a él.
 
 | Variante | Cuándo | Cómo se usa |
 |---|---|---|
 | Principal | Fondo claro (portada, login) | `<app-logo />` |
 | En negativo | Fondo azul (menú lateral) | `<app-logo [negative]="true" />` |
-| Ícono de app | Pestaña del navegador, accesos directos | `public/favicon.svg` (isotipo blanco sobre verde petróleo) |
+| Ícono de app | Pestaña del navegador, accesos directos | `public/favicon.png` (casa blanca sobre azul, con las esquinas redondeadas) y `public/favicon.ico` |
 
-`<app-logo>` acepta además `[markOnly]` (solo el isotipo, por ejemplo con el menú contraído), `[tagline]` (agrega el lema) y `size` (`sm`, `md`, `lg`). El isotipo es un SVG propio, dibujado a partir de la imagen: **no es el archivo original de la marca**. Si el diseñador entrega el SVG definitivo, se sustituye en `shared/components/logo/logo.ts` y en `public/favicon.svg`.
+`<app-logo>` acepta además `[markOnly]` (solo el isotipo, por ejemplo con el menú contraído), `[tagline]` (agrega el lema) y `size` (`sm`, `md`, `lg`). El isotipo es una imagen PNG con fondo transparente: `public/images/logo.png` (principal) y `public/images/logo-negative.png` (blanca, para fondo azul). Si cambia la marca, se sustituyen esos archivos y `public/favicon.png` (y `favicon.ico`, que es un PNG de 256 px dentro de un contenedor ICO).
 
 ## Dónde vive en el código
 
 - `web/src/styles.css`: tema de DaisyUI `alhecasa` (colores y radios: campos y selectores 0.5 rem, tarjetas 0.75 rem, sin sombras internas), fuentes y reglas de títulos. Es el único tema; `index.html` lo activa con `data-theme="alhecasa"`.
 - `web/src/app/shared/components/logo/`: el componente del logo.
-- `web/public/favicon.svg`: ícono de la pestaña.
+- `web/public/images/logo.png` y `logo-negative.png`: isotipo de la marca.
 
 ## Criterios de uso
 

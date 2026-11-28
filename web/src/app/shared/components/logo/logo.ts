@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 type LogoSize = 'sm' | 'md' | 'lg';
 
 /**
- * Logo de ALHECASA: isotipo (casa con cinta verde petróleo) y nombre en Manrope.
- * `negative` es la variante para fondo azul; sin ella, la variante principal para fondo claro.
+ * Logo de ALHECASA: el isotipo (casa con cinta, de `public/images`) y el nombre en Manrope.
+ * `negative` es la variante blanca para fondo azul; sin ella, la variante principal para fondo claro.
  */
 @Component({
   selector: 'app-logo',
@@ -12,14 +12,14 @@ type LogoSize = 'sm' | 'md' | 'lg';
   template: `
     <span class="inline-flex flex-col" [class.items-center]="markOnly()">
       <span class="inline-flex items-center gap-2" [class]="textColor()">
-        <svg [attr.width]="markPx()" [attr.height]="markPx()" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-          <path d="M6 52 L30 33 V94 H6 Z" [attr.fill]="band()" />
-          <path
-            [attr.fill]="house()"
-            fill-rule="evenodd"
-            d="M30 33 L62 8 L94 33 V94 H30 Z M50 52 H74 V76 H50 Z"
-          />
-        </svg>
+        <img
+          [src]="markSrc()"
+          [style.height.px]="markPx()"
+          [attr.alt]="markOnly() ? 'ALHECASA' : ''"
+          [attr.aria-hidden]="markOnly() ? null : 'true'"
+          class="w-auto shrink-0"
+          width="auto"
+        />
         @if (!markOnly()) {
           <span class="font-display font-extrabold uppercase leading-none tracking-tight" [class]="textSize()">ALHECASA</span>
         }
@@ -38,9 +38,12 @@ export class Logo {
   readonly tagline = input(false);
   readonly size = input<LogoSize>('md');
 
-  protected readonly house = computed(() => (this.negative() ? '#ffffff' : '#142D4E'));
-  protected readonly band = computed(() => (this.negative() ? '#2BB5A6' : '#0F766E'));
+  protected readonly markSrc = computed(() => (this.negative() ? '/images/logo-negative.png' : '/images/logo.png'));
   protected readonly textColor = computed(() => (this.negative() ? 'text-white' : 'text-secondary'));
+  /**
+   * Alto del isotipo en píxeles, a la altura del texto. Va como estilo en línea: el reset de Tailwind fija `height: auto`
+   * en las imágenes y anula el atributo `height`.
+   */
   protected readonly markPx = computed(() => ({ sm: 28, md: 36, lg: 52 })[this.size()]);
   protected readonly textSize = computed(() => ({ sm: 'text-xl', md: 'text-2xl', lg: 'text-4xl' })[this.size()]);
 }

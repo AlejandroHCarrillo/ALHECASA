@@ -1,3 +1,4 @@
+import { AdLayout } from '../advertising/ad-layout/ad-layout';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ const PAGE_SIZE = 12;
  */
 @Component({
   selector: 'app-agency-listings',
-  imports: [RouterLink, AgencyHeader, ErrorAlert, Logo, Paginator, PublicPropertyCard],
+  imports: [AdLayout, RouterLink, AgencyHeader, ErrorAlert, Logo, Paginator, PublicPropertyCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agency-listings.html',
 })

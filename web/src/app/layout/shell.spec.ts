@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { environment } from '../../environments/environment';
 import { UserRole } from '../core/models/user-role';
 import { Shell } from './shell';
 
@@ -79,6 +80,41 @@ describe('Shell menu', () => {
       const items = open(role);
       expect(items).not.toContain('Planes');
       expect(items).not.toContain('Suscripciones');
+    }
+  });
+
+  it('puts the advertising sidebar of the work area next to the page, only on wide screens (the side menu takes room)', () => {
+    const query = (width: number) => {
+      vi.stubGlobal('matchMedia', (q: string) => ({
+        matches: width >= Number(/min-width:\s*(\d+)px/.exec(q)?.[1]),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    };
+    const requests = (): HttpTestingController => TestBed.inject(HttpTestingController);
+    const ads = (r: { url: string }) => r.url === `${environment.apiUrl}/public/ads`;
+
+    try {
+      query(1279);
+      open(UserRole.Seller);
+      requests().expectNone(ads);
+
+      TestBed.resetTestingModule();
+      query(1280);
+      open(UserRole.Seller);
+      const request = requests().expectOne((r) => ads(r) && r.params.get('placement') === 'Workspace');
+      expect(request.request.method).toBe('GET');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('only the platform administrator manages the advertising', () => {
+    expect(open(UserRole.PlatformAdmin)).toContain('Publicidad');
+
+    for (const role of [UserRole.AgencyAdmin, UserRole.Supervisor, UserRole.Seller, UserRole.Client]) {
+      TestBed.resetTestingModule();
+      expect(open(role)).not.toContain('Publicidad');
     }
   });
 

@@ -51,6 +51,12 @@ El frontend en desarrollo apunta a la API en `http://localhost:5156/api` (`web/s
 - Las páginas por zona (`/venta/<ciudad>/<colonia>`, `/renta/<ciudad>`) salen de ese catálogo. Con los datos de demostración, prueba por ejemplo `http://localhost:4221/venta/` más el identificador de una ciudad (se ve en los enlaces de «Explora por zona» de la portada).
 - El mapa del sitio está en `GET /api/public/sitemap.xml` y usa `Seo:SiteUrl` para las direcciones. Para que sean las del puerto o la IP con que abres la web, inicia la API con `$env:Seo__SiteUrl = "http://localhost:4221"` (o `http://<IP>:4221` desde la red). En producción, ponla con tu dominio, descomenta la línea `Sitemap:` de `web/public/robots.txt` y envía el mapa a Google Search Console.
 
+### Publicidad en la barra lateral
+
+- La migración `AddAdvertisements` crea la tabla de anuncios. En Desarrollo se aplica sola al arrancar la API; una API iniciada antes de este cambio **necesita reiniciarse** (si no, `/api/advertisements` y `/api/public/ads` fallan porque falta la tabla).
+- Para probarla: entra como `admin@alhecasa.local` (administrador de plataforma), abre **Publicidad** en el menú (`/publicidad`), agrega un anuncio con título, botón, enlace `https://…` y al menos una página, y súbele una imagen. Sale en la portada (`/`) sin sesión, a la derecha del catálogo, **en una ventana de al menos 1,024 px de ancho** (en el área de trabajo, de al menos 1,280 px). En pantallas angostas la barra no se muestra.
+- Las vistas se suman cuando la barra se muestra y los clics al pulsar el botón; se ven en el detalle del anuncio.
+- La vigencia se mide en días **UTC**: un anuncio que empieza «hoy» puede aparecer unas horas antes de medianoche, hora de México.
 ### Catálogo de demostración (Goldita y Osito)
 
 Con la clave `Seed:DemoCatalog:Password` configurada, la API crea al arrancar dos inmobiliarias ficticias con su personal y 10 anuncios publicados (5 cada una, 2 fotos por anuncio). Sin la clave no se siembra nada. Es idempotente: no duplica ni resucita lo que se haya borrado.

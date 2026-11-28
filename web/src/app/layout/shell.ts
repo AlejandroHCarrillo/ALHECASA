@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AdLayout } from '../features/advertising/ad-layout/ad-layout';
 import { AuthService } from '../core/auth/auth.service';
 import { USER_ROLE_LABELS, UserRole } from '../core/models/user-role';
 import { Logo } from '../shared/components/logo/logo';
@@ -69,6 +70,13 @@ const MENU_GROUPS: MenuItem[][] = [
       icon: 'fa-receipt',
       roles: [UserRole.PlatformAdmin],
     },
+    {
+      // Anuncios de la barra lateral derecha de las páginas.
+      label: 'Publicidad',
+      route: '/publicidad',
+      icon: 'fa-rectangle-ad',
+      roles: [UserRole.PlatformAdmin],
+    },
   ],
 ];
 
@@ -76,7 +84,7 @@ const COLLAPSED_KEY = 'alhecasa.menu.collapsed';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo],
+  imports: [AdLayout, RouterOutlet, RouterLink, RouterLinkActive, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
 })

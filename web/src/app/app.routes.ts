@@ -99,6 +99,12 @@ export const routes: Routes = [
         title: 'Suscripciones · ALHECASA',
         loadChildren: () => import('./features/subscriptions/subscriptions.routes').then((m) => m.SUBSCRIPTIONS_ROUTES),
       },
+      {
+        path: 'publicidad',
+        canActivate: [roleGuard(UserRole.PlatformAdmin)],
+        title: 'Publicidad · ALHECASA',
+        loadChildren: () => import('./features/advertising/advertising.routes').then((m) => m.ADVERTISING_ROUTES),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

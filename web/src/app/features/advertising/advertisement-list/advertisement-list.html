@@ -1,0 +1,172 @@
+<div class="space-y-4">
+  <div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="text-2xl font-bold">Publicidad</h1>
+      <p class="text-sm text-base-content/70">Anuncios de la barra lateral derecha de las páginas. Solo se ven en pantallas anchas.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openForm(null)">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      Agregar
+    </button>
+  </div>
+
+  <label class="input input-bordered flex w-full max-w-md items-center gap-2">
+    <i class="fa-solid fa-magnifying-glass text-base-content/50" aria-hidden="true"></i>
+    <input
+      type="search"
+      class="grow"
+      placeholder="Buscar por título o texto"
+      aria-label="Buscar anuncios"
+      maxlength="100"
+      [formControl]="searchControl"
+    />
+  </label>
+
+  @if (listError(); as message) {
+    <app-error-alert [message]="message" (dismissed)="listError.set(null)" />
+  }
+
+  <div class="card bg-base-100 shadow">
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Anuncio</th>
+            <th>Páginas</th>
+            <th>Vigencia</th>
+            <th>Estado</th>
+            <th class="text-right">Orden</th>
+            <th class="text-right">Vistas</th>
+            <th class="text-right">Clics</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && !result()) {
+            <tr>
+              <td colspan="8" class="py-8 text-center">
+                <span class="loading loading-spinner loading-md" aria-label="Cargando"></span>
+              </td>
+            </tr>
+          } @else {
+            @for (ad of result()?.items; track ad.id) {
+              <tr class="hover cursor-pointer" data-testid="ad-row" tabindex="0" (click)="openDetail(ad)" (keydown.enter)="openDetail(ad)">
+                <td>
+                  <div class="flex items-center gap-3">
+                    <div class="flex aspect-video w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-base-200">
+                      @if (ad.hasImage) {
+                        <img [src]="thumbnail(ad)" alt="" class="h-full w-full object-cover" loading="lazy" />
+                      } @else {
+                        <i class="fa-regular fa-image text-base-content/40" aria-hidden="true"></i>
+                      }
+                    </div>
+                    <span class="max-w-56 truncate font-medium" [attr.title]="ad.title">{{ ad.title }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex max-w-56 flex-wrap gap-1">
+                    @for (placement of ad.placements; track placement) {
+                      <span class="badge badge-outline badge-sm" [attr.title]="placementLabels[placement]">{{ placementShortLabels[placement] }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="text-sm whitespace-nowrap">
+                  @if (ad.startsOn || ad.endsOn) {
+                    {{ ad.startsOn ? (ad.startsOn | date: 'dd/MM/yyyy') : 'Sin inicio' }} –
+                    {{ ad.endsOn ? (ad.endsOn | date: 'dd/MM/yyyy') : 'Sin fin' }}
+                  } @else {
+                    Siempre
+                  }
+                </td>
+                <td>
+                  <span class="badge" [class]="statusBadges[ad.status]">{{ statusLabels[ad.status] }}</span>
+                </td>
+                <td class="text-right">{{ ad.sortOrder }}</td>
+                <td class="text-right">{{ ad.viewCount | number }}</td>
+                <td class="text-right">{{ ad.clickCount | number }}</td>
+                <td class="text-right">
+                  <div class="inline-flex gap-2">
+                    <div class="tooltip" [attr.data-tip]="ad.isActive ? 'Desactivar' : 'Activar'">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-square"
+                        [class.btn-success]="!ad.isActive"
+                        [class.btn-outline]="ad.isActive"
+                        [attr.aria-label]="(ad.isActive ? 'Desactivar' : 'Activar') + ' anuncio'"
+                        [disabled]="togglingId() === ad.id"
+                        (click)="$event.stopPropagation(); toggleActive(ad)"
+                      >
+                        <i class="fa-solid" [class.fa-pause]="ad.isActive" [class.fa-play]="!ad.isActive" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="tooltip" data-tip="Editar">
+                      <button
+                        type="button"
+                        class="btn btn-warning btn-sm btn-square"
+                        aria-label="Editar anuncio"
+                        (click)="$event.stopPropagation(); openForm(ad)"
+                      >
+                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="tooltip" data-tip="Eliminar">
+                      <button
+                        type="button"
+                        class="btn btn-error btn-sm btn-square"
+                        aria-label="Eliminar anuncio"
+                        (click)="$event.stopPropagation(); askDelete(ad)"
+                      >
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="py-8 text-center text-base-content/60">No se encontraron anuncios.</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (result(); as page) {
+      <div class="border-t border-base-200 p-4">
+        <app-paginator [page]="page.page" [pageSize]="pageSize" [totalCount]="page.totalCount" (pageChange)="goToPage($event)" />
+      </div>
+    }
+  </div>
+</div>
+
+@if (showForm()) {
+  <app-advertisement-form-modal [advertisement]="formAd()" (saved)="onSaved($event)" (cancelled)="closeForm()" />
+}
+
+@if (showDetail() && detailAd(); as ad) {
+  <app-advertisement-detail-modal [advertisement]="ad" (closed)="closeDetail()" (edit)="editFromDetail()" />
+}
+
+@if (deleteTarget(); as target) {
+  <app-modal title="Eliminar anuncio" boxClass="max-w-md" (closed)="cancelDelete()">
+    <div class="space-y-4">
+      @if (deleteError(); as message) {
+        <app-error-alert [message]="message" (dismissed)="deleteError.set(null)" />
+      }
+      <p>
+        ¿Seguro que deseas eliminar el anuncio <strong>{{ target.title }}</strong
+        >? Dejará de mostrarse y sus cifras ya no estarán disponibles.
+      </p>
+      <div class="modal-action">
+        <button type="button" class="btn" [disabled]="deleting()" (click)="cancelDelete()">Cancelar</button>
+        <button type="button" class="btn btn-error" data-testid="confirm-delete" [disabled]="deleting()" (click)="confirmDelete()">
+          @if (deleting()) {
+            <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+          }
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </app-modal>
+}

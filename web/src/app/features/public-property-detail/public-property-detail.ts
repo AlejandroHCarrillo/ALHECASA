@@ -1,3 +1,4 @@
+import { AdLayout } from '../advertising/ad-layout/ad-layout';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -23,7 +24,7 @@ import { AMENITY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from '../prope
  */
 @Component({
   selector: 'app-public-property-detail',
-  imports: [RouterLink, DecimalPipe, ErrorAlert, InquiryFormModal, LikeButton, LocationMap, Logo],
+  imports: [AdLayout, RouterLink, DecimalPipe, ErrorAlert, InquiryFormModal, LikeButton, LocationMap, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './public-property-detail.html',
 })

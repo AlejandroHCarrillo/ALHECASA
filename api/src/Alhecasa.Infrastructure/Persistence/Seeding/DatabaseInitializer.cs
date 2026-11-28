@@ -123,6 +123,18 @@ public static class DatabaseInitializer
             }
         }
 
+        if (options.DemoAgency is { SampleProperties: true } sampleDemo)
+        {
+            var contentRoot = sp.GetRequiredService<IHostEnvironment>().ContentRootPath;
+            var imagesFolder = string.IsNullOrWhiteSpace(sampleDemo.SampleImagesPath)
+                ? null
+                : Path.GetFullPath(Path.IsPathRooted(sampleDemo.SampleImagesPath)
+                    ? sampleDemo.SampleImagesPath
+                    : Path.Combine(contentRoot, sampleDemo.SampleImagesPath));
+            await EnsureSampleAdvertisementsAsync(db, sp.GetRequiredService<IImageStorage>(), sp.GetRequiredService<TimeProvider>(),
+                logger, imagesFolder, cancellationToken);
+        }
+
         if (options.DemoCatalog is { IsConfigured: true } catalog)
         {
             await EnsureDemoCatalogAsync(db, hasher, sp.GetRequiredService<IImageStorage>(), logger, catalog,
@@ -256,6 +268,130 @@ public static class DatabaseInitializer
     /// Asigna fotos a las propiedades de ejemplo que no tienen ninguna (nunca toca las que ya tienen imágenes).
     /// Cada archivo se valida por su contenido, igual que una subida real.
     /// </summary>
+    /// <summary>
+    /// Siembra unos anuncios de ejemplo para la barra lateral (solo desarrollo): distintas páginas, con y sin imagen, uno
+    /// programado y uno apagado. Solo se crean si la tabla está vacía (sin contar los borrados), así que lo que el
+    /// administrador edite o elimine se respeta. Si ya hay anuncios, solo se pone la foto a los de ejemplo que no tengan.
+    /// </summary>
+    private static async Task EnsureSampleAdvertisementsAsync(
+        AlhecasaDbContext db,
+        IImageStorage storage,
+        TimeProvider timeProvider,
+        ILogger logger,
+        string? imagesFolder,
+        CancellationToken cancellationToken)
+    {
+        // Sin contar los borrados: lo que el administrador elimine no se vuelve a crear.
+        var alreadySeeded = await db.Advertisements.IgnoreQueryFilters().AnyAsync(cancellationToken);
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        const AdPlacement Home = AdPlacement.Landing | AdPlacement.Zones | AdPlacement.PropertyDetail;
+        const AdPlacement Business = AdPlacement.AgencyPage | AdPlacement.Workspace | AdPlacement.Zones;
+
+        // Las imágenes salen de las carpetas de propiedades de ejemplo (01, 02…); sin carpeta, el anuncio va solo con texto.
+        var samples = new (AdvertisementData Data, string? ImageFolder)[]
+        {
+            (new AdvertisementData("Crédito hipotecario con tasa preferente", "Compara opciones para tu primera casa. La simulación no tiene costo ni compromiso.",
+                "Cotizar ahora", "https://example.com/credito-hipotecario", Home, 0, null, null), "01"),
+            (new AdvertisementData("Seguro de hogar desde $199 al mes", "Protege tu casa contra incendios, robo y daños por agua.",
+                "Ver planes", "https://example.com/seguro-hogar", AdPlacement.Landing | AdPlacement.AgencyPage, 1, null, null), "02"),
+            (new AdvertisementData("Mudanzas en tu colonia", "Cotiza sin costo y recibe respuesta el mismo día.",
+                "Pedir cotización", "https://example.com/mudanzas", Business | AdPlacement.PropertyDetail, 2, null, null), "03"),
+            (new AdvertisementData("Remodelación y pintura", "Renueva tu propiedad antes de venderla o rentarla.",
+                "Conocer más", "https://example.com/remodelacion", AdPlacement.Workspace | AdPlacement.AgencyPage, 3, null, null), "05"),
+            (new AdvertisementData("Avalúos certificados", "Conoce el valor real de tu propiedad con un perito registrado.",
+                "Solicitar avalúo", "https://example.com/avaluos", AdPlacement.Landing, 4, today.AddDays(30), null), "04"),
+            (new AdvertisementData("Promoción de invierno", "Descuento en destacados por temporada.",
+                "Ver promoción", "https://example.com/promocion", AdPlacement.Landing, 5, null, null, IsActive: false), "06"),
+        };
+
+        if (alreadySeeded)
+        {
+            // Ya hay anuncios: a un ejemplo que todavía no tenga foto se le pone la de su carpeta (como las propiedades de ejemplo).
+            var assigned = 0;
+            foreach (var (data, imageFolder) in samples)
+            {
+                if (imagesFolder is null || imageFolder is null)
+                {
+                    continue;
+                }
+
+                var advertisement = await db.Advertisements.FirstOrDefaultAsync(a => a.Title == data.Title, cancellationToken);
+                if (advertisement is null || advertisement.HasImage)
+                {
+                    continue;
+                }
+
+                if (await SaveFirstImageAsync(Path.Combine(imagesFolder, imageFolder), storage, cancellationToken) is { } image)
+                {
+                    advertisement.SetImage(image.Key, image.ContentType);
+                    assigned++;
+                }
+            }
+
+            if (assigned > 0)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                logger.LogInformation("Seeded images for {Count} sample advertisements.", assigned);
+            }
+
+            return;
+        }
+
+        foreach (var (data, imageFolder) in samples)
+        {
+            var advertisement = new Advertisement(data);
+            if (imagesFolder is not null && imageFolder is not null &&
+                await SaveFirstImageAsync(Path.Combine(imagesFolder, imageFolder), storage, cancellationToken) is { } image)
+            {
+                advertisement.SetImage(image.Key, image.ContentType);
+            }
+
+            db.Advertisements.Add(advertisement);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded {Count} sample advertisements.", samples.Length);
+    }
+
+    /// <summary>Guarda la primera foto válida de una carpeta y devuelve su clave y su tipo, o null si no hay ninguna.</summary>
+    private static async Task<(string Key, string ContentType)?> SaveFirstImageAsync(string directory, IImageStorage storage, CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return null;
+        }
+
+        foreach (var path in Directory.EnumerateFiles(directory).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            var info = new FileInfo(path);
+            if (info.Length is 0 or > PropertyImageRules.MaxBytes)
+            {
+                continue;
+            }
+
+            var header = new byte[PropertyImageRules.HeaderLength];
+            await using (var probe = info.OpenRead())
+            {
+                await probe.ReadAtLeastAsync(header, 1, throwOnEndOfStream: false, cancellationToken);
+            }
+
+            if (PropertyImageRules.Detect(header) is not { } format)
+            {
+                continue;
+            }
+
+            var key = $"{Guid.CreateVersion7():N}.{format.Extension}";
+            await using (var content = info.OpenRead())
+            {
+                await storage.SaveAsync(key, content, cancellationToken);
+            }
+
+            return (key, format.ContentType);
+        }
+
+        return null;
+    }
+
     private static async Task EnsureSampleImagesAsync(
         AlhecasaDbContext db,
         IImageStorage storage,

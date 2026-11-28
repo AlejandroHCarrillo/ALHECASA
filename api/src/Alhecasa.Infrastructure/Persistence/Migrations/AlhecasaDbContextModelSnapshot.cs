@@ -16,7 +16,7 @@ partial class AlhecasaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261126161839_AddLocationCatalog";
+    public override string LastMigrationId => "20261127014509_AddAdvertisements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,78 @@ partial class AlhecasaDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("Alhecasa.Domain.Entities.Advertisement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ButtonLabel")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<long>("ClickCount")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateOnly?>("EndsOn")
+                    .HasColumnType("date");
+
+                b.Property<string>("ImageContentType")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ImageStorageKey")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<int>("Placements")
+                    .HasColumnType("int");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("int");
+
+                b.Property<DateOnly?>("StartsOn")
+                    .HasColumnType("date");
+
+                b.Property<string>("TargetUrl")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("Text")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<long>("ViewCount")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IsDeleted", "IsActive", "SortOrder");
+
+                b.ToTable("Advertisements");
+            });
 
         modelBuilder.Entity("Alhecasa.Domain.Entities.Agency", b =>
             {
@@ -770,12 +842,12 @@ partial class AlhecasaDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("Alhecasa.Domain.Entities.GeoCity", null)
+                b.HasOne("Alhecasa.Domain.Entities.GeoCity", "CityLocation")
                     .WithMany()
                     .HasForeignKey("CityId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("Alhecasa.Domain.Entities.GeoNeighborhood", null)
+                b.HasOne("Alhecasa.Domain.Entities.GeoNeighborhood", "NeighborhoodLocation")
                     .WithMany()
                     .HasForeignKey("NeighborhoodId")
                     .OnDelete(DeleteBehavior.Restrict);
@@ -786,6 +858,10 @@ partial class AlhecasaDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Agency");
+
+                b.Navigation("CityLocation");
+
+                b.Navigation("NeighborhoodLocation");
             });
 
         modelBuilder.Entity("Alhecasa.Domain.Entities.PropertyImage", b =>
