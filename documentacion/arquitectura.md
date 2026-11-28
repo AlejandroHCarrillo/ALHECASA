@@ -32,6 +32,7 @@ Reglas de negocio y entidades, sin dependencias externas.
 - `PropertyImage`: imagen de una propiedad (tenant). Guarda solo metadatos (clave de almacenamiento, tipo, tamaño, orden); el archivo vive en el almacenamiento. `Property` controla la galería (`AddImage`, `RemoveImage`) y su tope de 10.
 - `Inquiry`: solicitud de informes de una propiedad (tenant, agregado). Guarda los datos del prospecto, su pregunta, el estado (`New`, `InProgress`, `Closed`) y el título de la propiedad al momento de la solicitud. Controla su historial (`InquiryFollowUp`: respuesta o nota, con el nombre del autor al momento de escribirla) con tope de 200 registros; una respuesta pasa el estado a `InProgress`.
 - `Plan` (catálogo de la plataforma, sin tenant) y `Subscription` (contratación de una cuenta, con tenant): la monetización; ver «Planes, suscripciones y destacados». `Property` lleva además `FeaturedUntil`.
+- `SiteSettings` (catálogo de la plataforma, una sola fila): razón social, contacto, horario y redes del pie de página; ver «Pie de página y configuración del sitio».
 - `Advertisement` (catálogo de la plataforma, sin tenant): un anuncio de la barra lateral derecha, con `AdPlacement` (banderas) y `AdStatus` (calculado); ver «Publicidad en la barra lateral derecha». `PropertyStatus`, `CurrencyCode`, `PlanKind`, `PlanAudience`, `BillingPeriod`: enumeraciones guardadas como texto.
 - `UserRole`: `PlatformAdmin`, `AgencyAdmin`, `Supervisor`, `Seller` (vendedor), `Client`. El rol se guarda como texto, así que añadir valores no requirió migración.
 - `DomainException`: violación de una regla del dominio.
@@ -147,6 +148,18 @@ Las páginas muestran una barra lateral derecha con anuncios que **solo administ
 - **Web:** `app-ad-layout` (`features/advertising/ad-layout`) envuelve el contenido de la portada, las zonas, el detalle público, las publicaciones de una inmobiliaria y el área de trabajo (en el marco `Shell`). El contenido va proyectado en un contenedor (`@container`): las cuadrículas de adentro usan las variantes `@xl:`, `@3xl:`… de Tailwind, porque el espacio que les queda depende de si la barra está. Cada página pide sus anuncios con su `placement`.
 - **Pantallas angostas:** la barra **no se muestra** por debajo de 1,024 px (1,280 px en el área de trabajo, que ya tiene el menú lateral) y **ni siquiera se piden los anuncios**, para no contar vistas que nadie vio. Si se ensancha la ventana, se piden entonces (una sola vez por página). Si la página no tiene anuncios vigentes, o la solicitud falla, no se reserva espacio y el contenido ocupa todo el ancho; un fallo nunca muestra error.
 - **Salvedades:** las cifras son aproximadas (sin filtrar robots, sin deduplicar visitas, sin límite por visitante; solo frena el límite de solicitudes por IP), así que no sirven para facturar. No hay recorte ni redimensionado de la imagen (se recorta con `object-cover` en proporción 16:9). La barra se pide con JavaScript en el navegador: no existe en el HTML inicial ni la ven los buscadores (es lo esperado). No hay estadísticas por día ni por página, solo totales.
+### Pie de página y configuración del sitio
+
+Las páginas públicas (portada, zonas, detalle de una publicación y publicaciones de una inmobiliaria) terminan con un pie de página (`app-footer`, en `shared/components/footer`). Los datos de la empresa que muestra **no están en el código**: los captura el administrador de plataforma en **Configuración** (`/configuracion`).
+
+- **Modelo:** `SiteSettings` es una sola fila, del catálogo de la plataforma (sin inmobiliaria, como `Plan` y `Advertisement`). Guarda razón social (obligatoria), domicilio, correo de contacto, correo de privacidad (ARCO), WhatsApp (solo dígitos, con la clave del país), horario de atención y las direcciones de Facebook, Instagram, X y YouTube. **Todo es opcional salvo la razón social: lo que se deje vacío no se muestra.**
+- **Permisos:** `/api/settings` exige `PlatformAdmin` en el controlador y el servicio lo vuelve a comprobar (`ForbiddenException`). Lo público (`GET /api/public/settings`) es anónimo, con el límite de solicitudes por IP, y devuelve solo lo que el pie de página muestra. Si todavía no hay configuración guardada, devuelve solo el nombre «ALHECASA».
+- **Datos de ejemplo:** la primera vez (cuando la tabla está vacía) `DatabaseInitializer` siembra datos **ficticios** (`contacto@alhecasa.example`, un WhatsApp inventado, una dirección de ejemplo, redes de ejemplo) en cualquier ambiente, para que el pie de página se vea completo. Después no vuelve a tocarlos. **Hay que reemplazarlos en Configuración antes de publicar.**
+- **Seguridad:** los enlaces de las redes solo pueden ser `http` o `https` con dominio (se valida con la misma regla que los enlaces del perfil de la inmobiliaria, así que `javascript:` y `data:` no pasan) y se abren en otra pestaña con `rel="noopener noreferrer"`. El WhatsApp se normaliza a dígitos y se valida de 10 a 15; el enlace del chat se arma en la web como `https://wa.me/<dígitos>`.
+- **Web:** `PublicSiteSettingsService` pide la configuración **una sola vez por visita** y la comparte entre las páginas; si la solicitud falla, el pie de página se queda con el nombre de la plataforma, sin errores. Al guardar en Configuración, el servicio recibe los datos nuevos y el pie de página los muestra sin recargar. La pantalla de Configuración solo muestra el formulario si la configuración cargó (para no sobrescribir datos buenos con un formulario vacío).
+- **Contenido del pie:** marca con su lema y redes; hasta 6 zonas con propiedades (enlaces a `/venta/…` o `/renta/…`, que refuerzan el enlazado interno para los buscadores); «Publica gratis» e «Iniciar sesión» (con sesión, «Ir a mi panel»); contacto; y lo legal: **Aviso de privacidad** y **Términos y condiciones** (ambos en una ventana, sin salir de la página), y «Ejercer derechos ARCO» (correo de privacidad, o el de contacto si no hay otro). La banda «¿Tienes una propiedad?» solo se muestra a quien no tiene sesión. El © lleva el año actual y la razón social.
+- **Salvedades:** el texto de los **Términos y condiciones** es un borrador genérico y el del aviso de privacidad ya lo era: **ambos deben revisarse con un asesor legal** antes de publicar. No hay páginas aparte de Contacto, Ayuda ni Términos (hoy son ventanas o datos del pie). El pie no aparece en el área de trabajo con sesión ni en las pantallas de ingreso y registro.
+
 ### Planes, suscripciones y destacados
 
 Así se monetiza el portal. El administrador de plataforma crea **planes** (`/planes`) y registra las **contrataciones** de cada cuenta (`/suscripciones`).
@@ -224,6 +237,7 @@ web/src/app/
 ├── layout/                Marco de la aplicación con el menú lateral
 └── features/              Una carpeta por funcionalidad, con carga diferida (lazy)
     ├── advertising/       Administración de anuncios (`/publicidad`) y la barra lateral `app-ad-layout`
+    ├── site-settings/     Configuración del sitio (`/configuracion`) y el servicio público que alimenta el pie de página
     ├── home/
     ├── landing/           Portada pública con el catálogo de propiedades publicadas
     ├── properties/        Inventario de propiedades (lista, formulario, detalle)
@@ -267,6 +281,7 @@ web/src/app/
 | Crear planes y registrar o cancelar contrataciones | Sí (`/api/plans`, `/api/billing/accounts/...`) | Sin acceso | Sin acceso |
 | Ver el plan y el uso de la propia cuenta | Sin acceso (no tiene cuenta) | Sí (`GET /api/billing/me`) | `Supervisor` y `Seller`: sí. `Client`: sin acceso |
 | Destacar o quitar el destacado de una propiedad | Sí, con el paquete de la cuenta de la propiedad | Solo las de su inmobiliaria | `Supervisor` y `Seller`: solo las de su inmobiliaria. `Client`: sin acceso |
+| Editar la configuración del sitio y el pie de página (`/api/settings`, pantalla `/configuracion`) | Sí | Sin acceso | Sin acceso |
 | Administrar los anuncios de la barra lateral (`/api/advertisements`, pantalla `/publicidad`) | Sí | Sin acceso | Sin acceso | Sin acceso (no aplica) | Público, sin sesión: `POST /api/auth/register` crea un espacio `Individual` con un usuario `AgencyAdmin` (tope de propiedades; no administra usuarios) | Público, sin sesión (igual) |
 
 Nadie puede cambiar su propio rol, desactivarse ni eliminarse.

@@ -16,7 +16,7 @@ partial class AlhecasaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127014509_AddAdvertisements";
+    public override string LastMigrationId => "20261128175222_AddSiteSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -652,6 +652,69 @@ partial class AlhecasaDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PropertyId");
 
                 b.ToTable("PropertyImages");
+            });
+
+        modelBuilder.Entity("Alhecasa.Domain.Entities.SiteSettings", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<string>("CompanyName")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("ContactEmail")
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("FacebookUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("InstagramUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<string>("PrivacyEmail")
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)");
+
+                b.Property<string>("SupportHours")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("WhatsAppNumber")
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)");
+
+                b.Property<string>("XUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("YouTubeUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.HasKey("Id");
+
+                b.ToTable("SiteSettings");
             });
 
         modelBuilder.Entity("Alhecasa.Domain.Entities.Subscription", b =>

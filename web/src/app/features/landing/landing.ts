@@ -8,6 +8,7 @@ import { LikesService } from '../../core/likes/likes.service';
 import { USER_ROLE_LABELS, UserRole } from '../../core/models/user-role';
 import { ErrorAlert } from '../../shared/components/error-alert/error-alert';
 import { Logo } from '../../shared/components/logo/logo';
+import { Footer } from '../../shared/components/footer/footer';
 import { AdvancedFilters } from '../../shared/components/advanced-filters/advanced-filters';
 import { Paginator } from '../../shared/components/paginator/paginator';
 import { PagedResult } from '../../shared/models/paged-result';
@@ -50,7 +51,7 @@ interface Step {
 /** Portada pública: solo para quien no ha iniciado sesión. Muestra las propiedades publicadas y lleva al login. */
 @Component({
   selector: 'app-landing',
-  imports: [AdLayout, ReactiveFormsModule, RouterLink, AdvancedFilters, ErrorAlert, Logo, Paginator, PopularZones, PublicPropertyCard],
+  imports: [Footer, AdLayout, ReactiveFormsModule, RouterLink, AdvancedFilters, ErrorAlert, Logo, Paginator, PopularZones, PublicPropertyCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing.html',
 })

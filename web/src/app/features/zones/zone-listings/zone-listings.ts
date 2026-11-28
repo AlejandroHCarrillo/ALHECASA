@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ErrorAlert } from '../../../shared/components/error-alert/error-alert';
 import { Logo } from '../../../shared/components/logo/logo';
+import { Footer } from '../../../shared/components/footer/footer';
 import { Paginator } from '../../../shared/components/paginator/paginator';
 import { PagedResult } from '../../../shared/models/paged-result';
 import { SeoService } from '../../../shared/services/seo.service';
@@ -31,7 +32,7 @@ const OPERATION: Record<ZoneOperation, OperationType> = { venta: OperationType.S
  */
 @Component({
   selector: 'app-zone-listings',
-  imports: [AdLayout, RouterLink, ErrorAlert, Logo, Paginator, PublicPropertyCard],
+  imports: [Footer, AdLayout, RouterLink, ErrorAlert, Logo, Paginator, PublicPropertyCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './zone-listings.html',
 })

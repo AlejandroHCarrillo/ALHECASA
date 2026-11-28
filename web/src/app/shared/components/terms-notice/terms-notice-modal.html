@@ -1,0 +1,52 @@
+<app-modal title="Términos y condiciones" boxClass="max-w-xl" (closed)="closed.emit()">
+  <div class="space-y-4 text-sm text-base-content/80" data-testid="terms-notice">
+    <p>
+      Al usar ALHECASA aceptas estos términos. El servicio lo presta <strong data-testid="terms-company">{{ companyName() }}</strong>.
+    </p>
+
+    <section class="space-y-1">
+      <h4 class="font-semibold text-base-content">Qué es ALHECASA</h4>
+      <p>
+        Es una plataforma donde inmobiliarias y particulares publican propiedades en venta o renta, y donde cualquier persona puede
+        consultarlas y pedir informes. ALHECASA no participa en la compraventa ni en la renta: el trato se hace directamente entre las partes.
+      </p>
+    </section>
+
+    <section class="space-y-1">
+      <h4 class="font-semibold text-base-content">Si publicas propiedades</h4>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>Eres responsable de que la información, los precios y las fotografías sean verdaderos y de que tengas derecho a publicarlos.</li>
+        <li>Debes mantener tu cuenta y tu contraseña en reserva, y avisar si sospechas de un uso no autorizado.</li>
+        <li>Podemos retirar publicaciones que sean falsas, engañosas o que incumplan estos términos.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-1">
+      <h4 class="font-semibold text-base-content">Si buscas una propiedad</h4>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>La información de cada propiedad la captura quien la publica; verifícala antes de tomar una decisión.</li>
+        <li>Tus solicitudes de informes se envían únicamente a quien publica esa propiedad.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-1">
+      <h4 class="font-semibold text-base-content">Planes y pagos</h4>
+      <p>
+        Algunos servicios (como los planes de publicaciones o los anuncios destacados) tienen costo. El precio y la vigencia son los que se
+        muestran al contratarlos.
+      </p>
+    </section>
+
+    <section class="space-y-1">
+      <h4 class="font-semibold text-base-content">Uso adecuado y cambios</h4>
+      <p>
+        No uses la plataforma para fines ilícitos ni para afectar su funcionamiento. Podemos actualizar estos términos; la versión vigente es
+        la que se muestra aquí.
+      </p>
+    </section>
+  </div>
+
+  <div class="modal-action">
+    <button type="button" class="btn btn-primary" data-testid="terms-close" (click)="closed.emit()">Entendido</button>
+  </div>
+</app-modal>

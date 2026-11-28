@@ -1,0 +1,137 @@
+<footer class="bg-(--menu-azul) text-white" data-testid="footer">
+  @if (!auth.isAuthenticated()) {
+    <!-- Llamado a publicar: solo para quien aún no tiene cuenta -->
+    <div class="border-b border-white/15" data-testid="footer-cta">
+      <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
+        <div>
+          <p class="text-lg font-semibold">¿Tienes una propiedad?</p>
+          <p class="text-sm text-white/80">Publícala gratis en minutos y recibe solicitudes de informes.</p>
+        </div>
+        <a routerLink="/registro" class="btn btn-accent" data-testid="footer-register">
+          <i class="fa-solid fa-house-circle-check" aria-hidden="true"></i>
+          Publica gratis
+        </a>
+      </div>
+    </div>
+  }
+
+  <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+    <!-- Marca y redes -->
+    <div class="space-y-4">
+      <a routerLink="/" aria-label="ALHECASA, inicio" class="inline-block">
+        <app-logo [negative]="true" [tagline]="true" />
+      </a>
+
+      @if (socials().length > 0) {
+        <ul class="flex gap-2" aria-label="Redes sociales" data-testid="footer-socials">
+          @for (social of socials(); track social.label) {
+            <li>
+              <a
+                class="btn btn-circle btn-sm btn-ghost border border-white/30 text-white hover:bg-white/10"
+                [href]="social.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                [attr.aria-label]="social.label"
+                [attr.title]="social.label"
+              >
+                <i class="fa-brands {{ social.icon }}" aria-hidden="true"></i>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- Zonas con propiedades -->
+    @if (zones().length > 0) {
+      <nav aria-labelledby="footer-zones" data-testid="footer-zones">
+        <h2 id="footer-zones" class="mb-3 text-sm font-semibold uppercase tracking-wide text-white/60">Explora por zona</h2>
+        <ul class="space-y-2 text-sm">
+          @for (zone of zones(); track zone.citySlug + '/' + (zone.neighborhoodSlug ?? '')) {
+            <li><a class="link link-hover" [routerLink]="commands(zone)">{{ label(zone) }}</a></li>
+          }
+        </ul>
+      </nav>
+    }
+
+    <!-- Anunciantes -->
+    <nav aria-labelledby="footer-advertisers">
+      <h2 id="footer-advertisers" class="mb-3 text-sm font-semibold uppercase tracking-wide text-white/60">Para anunciantes</h2>
+      <ul class="space-y-2 text-sm">
+        @if (auth.isAuthenticated()) {
+          <li><a class="link link-hover" routerLink="/inicio" data-testid="footer-panel">Ir a mi panel</a></li>
+        } @else {
+          <li><a class="link link-hover" routerLink="/registro">Publica gratis</a></li>
+          <li><a class="link link-hover" routerLink="/login">Iniciar sesión</a></li>
+        }
+      </ul>
+    </nav>
+
+    <!-- Contacto y legal -->
+    <div class="space-y-5">
+      @if (hasContact()) {
+        <section aria-labelledby="footer-contact" data-testid="footer-contact">
+          <h2 id="footer-contact" class="mb-3 text-sm font-semibold uppercase tracking-wide text-white/60">Contacto</h2>
+          <ul class="space-y-2 text-sm">
+            @if (settings().contactEmail; as email) {
+              <li class="flex items-start gap-2">
+                <i class="fa-solid fa-envelope mt-1 w-4 text-center text-white/60" aria-hidden="true"></i>
+                <a class="link link-hover break-all" [href]="'mailto:' + email" data-testid="footer-email">{{ email }}</a>
+              </li>
+            }
+            @if (whatsApp(); as chat) {
+              <li class="flex items-start gap-2">
+                <i class="fa-brands fa-whatsapp mt-1 w-4 text-center text-white/60" aria-hidden="true"></i>
+                <a class="link link-hover" [href]="chat.link" target="_blank" rel="noopener noreferrer" data-testid="footer-whatsapp">
+                  WhatsApp {{ chat.text }}
+                </a>
+              </li>
+            }
+            @if (settings().supportHours; as hours) {
+              <li class="flex items-start gap-2" data-testid="footer-hours">
+                <i class="fa-solid fa-clock mt-1 w-4 text-center text-white/60" aria-hidden="true"></i>
+                <span>{{ hours }}</span>
+              </li>
+            }
+            @if (settings().address; as address) {
+              <li class="flex items-start gap-2" data-testid="footer-address">
+                <i class="fa-solid fa-location-dot mt-1 w-4 text-center text-white/60" aria-hidden="true"></i>
+                <span>{{ address }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <nav aria-labelledby="footer-legal">
+        <h2 id="footer-legal" class="mb-3 text-sm font-semibold uppercase tracking-wide text-white/60">Legal</h2>
+        <ul class="space-y-2 text-sm">
+          <li>
+            <button type="button" class="link link-hover" data-testid="footer-privacy" (click)="privacyOpen.set(true)">Aviso de privacidad</button>
+          </li>
+          <li>
+            <button type="button" class="link link-hover" data-testid="footer-terms" (click)="termsOpen.set(true)">Términos y condiciones</button>
+          </li>
+          @if (settings().privacyEmail; as email) {
+            <li>
+              <a class="link link-hover" [href]="'mailto:' + email + '?subject=Derechos%20ARCO'" data-testid="footer-arco">Ejercer derechos ARCO</a>
+            </li>
+          }
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <div class="border-t border-white/15">
+    <p class="mx-auto max-w-6xl px-4 py-4 text-xs text-white/70 sm:px-6" data-testid="footer-copyright">
+      © {{ year }} {{ settings().companyName }}. Todos los derechos reservados.
+    </p>
+  </div>
+
+  @if (privacyOpen()) {
+    <app-privacy-notice-modal [contactEmail]="settings().privacyEmail" (closed)="privacyOpen.set(false)" />
+  }
+  @if (termsOpen()) {
+    <app-terms-notice-modal [companyName]="settings().companyName" (closed)="termsOpen.set(false)" />
+  }
+</footer>

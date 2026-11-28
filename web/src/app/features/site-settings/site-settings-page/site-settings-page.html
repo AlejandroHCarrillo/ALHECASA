@@ -1,0 +1,165 @@
+<div class="mx-auto max-w-3xl space-y-4">
+  <div>
+    <h1 class="text-2xl font-bold">Configuración</h1>
+    <p class="text-sm text-base-content/70">
+      Datos de la empresa que se muestran en el pie de página de las páginas públicas. Lo que dejes vacío no se muestra.
+    </p>
+  </div>
+
+  @if (error(); as message) {
+    <app-error-alert [message]="message" (dismissed)="error.set(null)" />
+  }
+
+  @if (loading()) {
+    <div class="flex justify-center py-12">
+      <span class="loading loading-spinner loading-lg" aria-label="Cargando la configuración"></span>
+    </div>
+  } @else if (loaded()) {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4" data-testid="settings-form">
+      <fieldset class="card bg-base-100 shadow" [disabled]="submitting()">
+        <div class="card-body gap-4">
+          <h2 class="card-title text-lg">Empresa</h2>
+
+          <div class="form-control min-w-0">
+            <label class="label" for="cfg-company"><span class="label-text">Razón social <span class="text-error">*</span></span></label>
+            <input
+              id="cfg-company"
+              type="text"
+              class="input input-bordered w-full"
+              formControlName="companyName"
+              [attr.maxlength]="limits.companyName"
+              [class.input-error]="hasError('companyName')"
+              aria-describedby="cfg-company-help"
+            />
+            <span id="cfg-company-help" class="mt-1 text-xs text-base-content/60">Aparece en la línea © del pie de página.</span>
+            @if (hasError('companyName')) {
+              <span class="mt-1 text-sm text-error">La razón social es obligatoria.</span>
+            }
+          </div>
+
+          <div class="form-control min-w-0">
+            <label class="label" for="cfg-address"><span class="label-text">Domicilio</span></label>
+            <input
+              id="cfg-address"
+              type="text"
+              class="input input-bordered w-full"
+              formControlName="address"
+              [attr.maxlength]="limits.address"
+            />
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="card bg-base-100 shadow" [disabled]="submitting()">
+        <div class="card-body gap-4">
+          <h2 class="card-title text-lg">Contacto</h2>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="form-control min-w-0">
+              <label class="label" for="cfg-email"><span class="label-text">Correo de contacto</span></label>
+              <input
+                id="cfg-email"
+                type="email"
+                class="input input-bordered w-full"
+                formControlName="contactEmail"
+                [attr.maxlength]="limits.email"
+                [class.input-error]="hasError('contactEmail')"
+              />
+              @if (hasError('contactEmail')) {
+                <span class="mt-1 text-sm text-error">Escribe un correo válido.</span>
+              }
+            </div>
+
+            <div class="form-control min-w-0">
+              <label class="label" for="cfg-privacy"><span class="label-text">Correo de privacidad (ARCO)</span></label>
+              <input
+                id="cfg-privacy"
+                type="email"
+                class="input input-bordered w-full"
+                formControlName="privacyEmail"
+                [attr.maxlength]="limits.email"
+                [class.input-error]="hasError('privacyEmail')"
+                aria-describedby="cfg-privacy-help"
+              />
+              <span id="cfg-privacy-help" class="mt-1 text-xs text-base-content/60">
+                Para ejercer los derechos de acceso, rectificación, cancelación y oposición. Si lo dejas vacío se usa el de contacto.
+              </span>
+              @if (hasError('privacyEmail')) {
+                <span class="mt-1 text-sm text-error">Escribe un correo válido.</span>
+              }
+            </div>
+
+            <div class="form-control min-w-0">
+              <label class="label" for="cfg-whatsapp"><span class="label-text">WhatsApp</span></label>
+              <input
+                id="cfg-whatsapp"
+                type="tel"
+                class="input input-bordered w-full"
+                formControlName="whatsAppNumber"
+                placeholder="+52 1 55 1234 5678"
+                [class.input-error]="hasError('whatsAppNumber')"
+                aria-describedby="cfg-whatsapp-help"
+              />
+              <span id="cfg-whatsapp-help" class="mt-1 text-xs text-base-content/60">Con la clave del país (de 10 a 15 dígitos).</span>
+              @if (hasError('whatsAppNumber')) {
+                <span class="mt-1 text-sm text-error">Escribe un número de 10 a 15 dígitos, con la clave del país.</span>
+              }
+            </div>
+
+            <div class="form-control min-w-0">
+              <label class="label" for="cfg-hours"><span class="label-text">Horario de atención</span></label>
+              <input
+                id="cfg-hours"
+                type="text"
+                class="input input-bordered w-full"
+                formControlName="supportHours"
+                placeholder="Lunes a sábado de 9:00 a 19:00 h"
+                [attr.maxlength]="limits.supportHours"
+              />
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="card bg-base-100 shadow" [disabled]="submitting()">
+        <div class="card-body gap-4">
+          <h2 class="card-title text-lg">Redes sociales</h2>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            @for (network of networks; track network.control) {
+              <div class="form-control min-w-0">
+                <label class="label" [for]="'cfg-' + network.control"><span class="label-text">{{ network.label }}</span></label>
+                <input
+                  [id]="'cfg-' + network.control"
+                  type="url"
+                  class="input input-bordered w-full"
+                  [formControlName]="network.control"
+                  [placeholder]="network.placeholder"
+                  [attr.maxlength]="limits.socialUrl"
+                  [class.input-error]="hasError(network.control)"
+                />
+                @if (hasError(network.control)) {
+                  <span class="mt-1 text-sm text-error">Escribe una dirección que empiece con http:// o https://.</span>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="flex items-center justify-end gap-3">
+        @if (updatedAt(); as date) {
+          <span class="text-xs text-base-content/60" data-testid="updated-at">Última modificación: {{ date | date: 'dd/MM/yyyy HH:mm' }}</span>
+        }
+        <button type="submit" class="btn btn-primary" data-testid="save" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+          } @else {
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+          }
+          Guardar
+        </button>
+      </div>
+    </form>
+  }
+</div>

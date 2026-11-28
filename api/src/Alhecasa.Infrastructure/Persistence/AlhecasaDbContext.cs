@@ -29,6 +29,9 @@ public sealed class AlhecasaDbContext(
     // Anuncios de la barra lateral: son del catálogo de la plataforma (sin aislamiento por inmobiliaria; los eliminados se excluyen en el repositorio).
     public DbSet<Advertisement> Advertisements => Set<Advertisement>();
 
+    // Configuración del sitio (pie de página): una sola fila, de la plataforma (sin aislamiento por inmobiliaria).
+    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+
     // Catálogo de ubicaciones: es de la plataforma (sin aislamiento por inmobiliaria ni borrado lógico).
     public DbSet<GeoState> GeoStates => Set<GeoState>();
 

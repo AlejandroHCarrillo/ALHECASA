@@ -809,6 +809,32 @@ Públicos. `views` recibe `{ "ids": [guid, …] }` (máximo 20 por solicitud, `4
 **Límites de las cifras:** son aproximadas. Se cuenta una vista por página abierta, sin filtrar robots ni visitas repetidas, y cualquiera puede llamar a estos endpoints (solo los frena el límite de solicitudes por IP). No sirven para facturar a un anunciante.
 
 ---
+## Configuración del sitio
+
+Los datos de la empresa que muestra el pie de página de las páginas públicas los administra **solo el administrador de plataforma** (pantalla `/configuracion`). Hay una sola configuración. **Todo es opcional salvo `companyName`; lo que se deje vacío no se muestra.**
+
+### Objeto `SiteSettings`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `companyName` | texto | Obligatorio, máx. 150. Razón social de la línea © |
+| `contactEmail` | texto o `null` | Correo válido, máx. 254 |
+| `privacyEmail` | texto o `null` | Correo para ejercer los derechos ARCO. Si es `null`, el pie de página usa el de contacto |
+| `whatsAppNumber` | texto o `null` | Se aceptan `+`, espacios, guiones y paréntesis, pero se **guarda solo con dígitos** (de 10 a 15, con la clave del país), por ejemplo `5215512345678` |
+| `supportHours` | texto o `null` | Máx. 150. Texto libre |
+| `address` | texto o `null` | Máx. 250 |
+| `facebookUrl`, `instagramUrl`, `xUrl`, `youTubeUrl` | texto o `null` | Máx. 300. Solo direcciones `http` o `https` con dominio (`javascript:`, `data:` y similares se rechazan) |
+| `updatedAt` | fecha o `null` | Solo lectura. `null` mientras no se haya guardado |
+
+### `GET /api/settings`, `PUT /api/settings`
+
+Solo `PlatformAdmin`. `GET` devuelve el objeto `SiteSettings` (con valores de partida, solo el nombre «ALHECASA», si todavía no se ha guardado nada). `PUT` recibe todos los campos de arriba (menos `updatedAt`) y reemplaza la configuración; la primera vez la crea. **Respuesta `200`:** objeto `SiteSettings`. **Errores:** `400` (validación), `401`, `403`.
+
+### `GET /api/public/settings`
+
+Público, con el límite de solicitudes por IP. Devuelve los mismos campos sin `updatedAt`, con `privacyEmail` **ya resuelto** (el de privacidad o, si no hay, el de contacto). Sin configuración guardada, solo trae `companyName: "ALHECASA"`.
+
+---
 ## Salud
 
 ### `GET /health`
