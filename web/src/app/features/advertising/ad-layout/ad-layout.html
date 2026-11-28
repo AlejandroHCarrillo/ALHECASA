@@ -1,0 +1,39 @@
+<div class="flex items-start gap-6">
+  <div class="@container min-w-0 flex-1">
+    <ng-content />
+  </div>
+
+  @if (wide() && ads().length > 0) {
+    <aside class="sticky top-4 flex w-36 shrink-0 flex-col gap-2 xl:w-40" aria-label="Publicidad" data-testid="ad-sidebar">
+      @for (ad of ads(); track ad.id) {
+        <article class="card card-sm overflow-hidden bg-base-100 shadow-sm" data-testid="ad-card">
+          @if (ad.hasImage) {
+            <figure class="aspect-video bg-base-200">
+              <img [src]="imageUrl(ad)" alt="" class="h-full w-full object-cover" loading="lazy" />
+            </figure>
+          }
+          <div class="card-body gap-1 p-2">
+            <span class="text-[0.55rem] font-semibold tracking-wide text-base-content/50 uppercase">Publicidad</span>
+            <h2 class="card-title text-xs leading-tight break-words">{{ ad.title }}</h2>
+            @if (ad.text) {
+              <p class="text-[0.7rem] leading-snug break-words text-base-content/70">{{ ad.text }}</p>
+            }
+            <div class="card-actions">
+              <a
+                class="btn btn-primary btn-xs w-full"
+                [href]="ad.targetUrl"
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                (click)="trackClick(ad)"
+                (auxclick)="$event.button === 1 && trackClick(ad)"
+              >
+                {{ ad.buttonLabel }}
+                <i class="fa-solid fa-arrow-up-right-from-square text-[0.6rem]" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+      }
+    </aside>
+  }
+</div>

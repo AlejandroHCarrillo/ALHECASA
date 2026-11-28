@@ -277,4 +277,14 @@ describe('PublicPropertyDetail', () => {
     plain.detectChanges();
     expect(root(plain).querySelector('[data-testid="featured-badge"]')).toBeNull();
   });
+
+  it('puts the advertising sidebar of its page (PropertyDetail) next to the content', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      await open();
+      http.expectOne((r) => r.url === `${environment.apiUrl}/public/ads` && r.params.get('placement') === 'PropertyDetail');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

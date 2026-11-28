@@ -1,3 +1,4 @@
+import { AdLayout } from '../../advertising/ad-layout/ad-layout';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -30,7 +31,7 @@ const OPERATION: Record<ZoneOperation, OperationType> = { venta: OperationType.S
  */
 @Component({
   selector: 'app-zone-listings',
-  imports: [RouterLink, ErrorAlert, Logo, Paginator, PublicPropertyCard],
+  imports: [AdLayout, RouterLink, ErrorAlert, Logo, Paginator, PublicPropertyCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './zone-listings.html',
 })

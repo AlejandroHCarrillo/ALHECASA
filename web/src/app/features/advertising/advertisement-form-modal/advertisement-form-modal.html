@@ -1,0 +1,182 @@
+<app-modal [title]="isEdit() ? 'Editar anuncio' : 'Agregar anuncio'" boxClass="max-w-3xl" (closed)="cancelled.emit()">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-5">
+    <p class="text-sm text-base-content/70">
+      El anuncio se muestra en la barra lateral derecha de las páginas que elijas, solo en pantallas anchas y mientras esté activo y dentro de su vigencia.
+    </p>
+
+    @if (error(); as message) {
+      <app-error-alert [message]="message" (dismissed)="error.set(null)" />
+    }
+
+    <!-- Imagen -->
+    <fieldset class="space-y-2" [disabled]="submitting()">
+      <legend class="mb-1 text-sm font-medium">Imagen (opcional)</legend>
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="flex aspect-video w-40 items-center justify-center overflow-hidden rounded-box border border-base-300 bg-base-200" data-testid="image-preview">
+          @if (currentImage(); as src) {
+            <img [src]="src" alt="Vista previa de la imagen del anuncio" class="h-full w-full object-cover" />
+          } @else {
+            <i class="fa-regular fa-image text-3xl text-base-content/40" aria-hidden="true"></i>
+          }
+        </div>
+        <div class="min-w-0 flex-1 space-y-2">
+          <input
+            id="ad-image"
+            type="file"
+            class="file-input file-input-bordered w-full"
+            [attr.accept]="acceptTypes"
+            aria-describedby="ad-image-help"
+            data-testid="image-input"
+            (change)="onImageSelected($event)"
+          />
+          <p id="ad-image-help" class="text-xs text-base-content/60">JPG, PNG o WebP de hasta 5 MB. Se recomienda una imagen horizontal (16:9).</p>
+          @if (currentImage()) {
+            <button type="button" class="btn btn-ghost btn-sm" data-testid="image-remove" (click)="discardImage()">
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              Quitar imagen
+            </button>
+          }
+          @if (imageProblem(); as problem) {
+            <p class="text-sm text-error" data-testid="image-problem">{{ problem }}</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Contenido -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="form-control min-w-0 sm:col-span-2">
+        <label class="label" for="ad-title"><span class="label-text">Título <span class="text-error">*</span></span></label>
+        <input
+          id="ad-title"
+          type="text"
+          class="input input-bordered w-full"
+          formControlName="title"
+          [attr.maxlength]="limits.title"
+          [class.input-error]="hasError('title')"
+        />
+        @if (hasError('title')) {
+          <span class="mt-1 text-sm text-error">El título es obligatorio.</span>
+        }
+      </div>
+
+      <div class="form-control min-w-0 sm:col-span-2">
+        <label class="label" for="ad-text"><span class="label-text">Texto corto</span></label>
+        <textarea
+          id="ad-text"
+          class="textarea textarea-bordered w-full"
+          rows="3"
+          formControlName="text"
+          [attr.maxlength]="limits.text"
+          [class.textarea-error]="hasError('text')"
+        ></textarea>
+        <span class="mt-1 text-xs text-base-content/60">Hasta {{ limits.text }} caracteres. Se muestra como texto simple.</span>
+      </div>
+
+      <div class="form-control min-w-0">
+        <label class="label" for="ad-button"><span class="label-text">Texto del botón <span class="text-error">*</span></span></label>
+        <input
+          id="ad-button"
+          type="text"
+          class="input input-bordered w-full"
+          formControlName="buttonLabel"
+          [attr.maxlength]="limits.buttonLabel"
+          [class.input-error]="hasError('buttonLabel')"
+        />
+        @if (hasError('buttonLabel')) {
+          <span class="mt-1 text-sm text-error">El texto del botón es obligatorio.</span>
+        }
+      </div>
+
+      <div class="form-control min-w-0">
+        <label class="label" for="ad-url"><span class="label-text">Enlace del botón <span class="text-error">*</span></span></label>
+        <input
+          id="ad-url"
+          type="url"
+          class="input input-bordered w-full"
+          formControlName="targetUrl"
+          placeholder="https://"
+          autocomplete="off"
+          [attr.maxlength]="limits.targetUrl"
+          [class.input-error]="hasError('targetUrl')"
+        />
+        @if (hasError('targetUrl')) {
+          <span class="mt-1 text-sm text-error">Captura una dirección que empiece con http:// o https://.</span>
+        }
+      </div>
+    </div>
+
+    <!-- Páginas -->
+    <fieldset class="space-y-2" [disabled]="submitting()">
+      <legend class="mb-1 text-sm font-medium">Páginas donde se muestra <span class="text-error">*</span></legend>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        @for (placement of placements; track placement) {
+          <label class="label cursor-pointer justify-start gap-3">
+            <input
+              type="checkbox"
+              class="checkbox checkbox-primary checkbox-sm"
+              [checked]="isSelected(placement)"
+              [attr.data-testid]="'placement-' + placement"
+              (change)="togglePlacement(placement, $any($event.target).checked)"
+            />
+            <span class="label-text">{{ placementLabels[placement] }}</span>
+          </label>
+        }
+      </div>
+      @if (placementsTouched() && selectedPlacements().length === 0) {
+        <p class="text-sm text-error" data-testid="placements-error">Elige al menos una página.</p>
+      }
+    </fieldset>
+
+    <!-- Programación -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div class="form-control min-w-0">
+        <label class="label" for="ad-order"><span class="label-text">Orden <span class="text-error">*</span></span></label>
+        <input
+          id="ad-order"
+          type="number"
+          min="0"
+          [attr.max]="limits.maxSortOrder"
+          step="1"
+          class="input input-bordered w-full"
+          formControlName="sortOrder"
+          [class.input-error]="hasError('sortOrder')"
+        />
+        @if (hasError('sortOrder')) {
+          <span class="mt-1 text-sm text-error">Captura un número entero de 0 a {{ limits.maxSortOrder }}.</span>
+        } @else {
+          <span class="mt-1 text-xs text-base-content/60">El 0 sale primero.</span>
+        }
+      </div>
+
+      <div class="form-control min-w-0">
+        <label class="label" for="ad-start"><span class="label-text">Inicia el</span></label>
+        <input id="ad-start" type="date" class="input input-bordered w-full" formControlName="startsOn" />
+      </div>
+
+      <div class="form-control min-w-0">
+        <label class="label" for="ad-end"><span class="label-text">Termina el</span></label>
+        <input id="ad-end" type="date" class="input input-bordered w-full" formControlName="endsOn" [class.input-error]="form.hasError('dateRange')" />
+      </div>
+    </div>
+    <p class="-mt-3 text-xs text-base-content/60">Sin fechas, el anuncio no vence. Ambos días se incluyen y se cuentan en hora UTC.</p>
+    @if (form.hasError('dateRange')) {
+      <p class="-mt-3 text-sm text-error" data-testid="date-range-error">La fecha de término no puede ser anterior a la de inicio.</p>
+    }
+
+    <label class="label cursor-pointer justify-start gap-3">
+      <input type="checkbox" class="checkbox checkbox-primary" formControlName="isActive" />
+      <span class="label-text">Anuncio activo</span>
+    </label>
+
+    <div class="modal-action">
+      <button type="button" class="btn" data-testid="cancel" [disabled]="submitting()" (click)="cancelled.emit()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" data-testid="save" [disabled]="submitting()">
+        @if (submitting()) {
+          <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+        }
+        Guardar
+      </button>
+    </div>
+  </form>
+</app-modal>

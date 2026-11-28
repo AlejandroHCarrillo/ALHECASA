@@ -1,3 +1,4 @@
+import { AdLayout } from '../advertising/ad-layout/ad-layout';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -49,7 +50,7 @@ interface Step {
 /** Portada pública: solo para quien no ha iniciado sesión. Muestra las propiedades publicadas y lleva al login. */
 @Component({
   selector: 'app-landing',
-  imports: [ReactiveFormsModule, RouterLink, AdvancedFilters, ErrorAlert, Logo, Paginator, PopularZones, PublicPropertyCard],
+  imports: [AdLayout, ReactiveFormsModule, RouterLink, AdvancedFilters, ErrorAlert, Logo, Paginator, PopularZones, PublicPropertyCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing.html',
 })

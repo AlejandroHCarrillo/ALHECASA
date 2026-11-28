@@ -32,7 +32,7 @@ Reglas de negocio y entidades, sin dependencias externas.
 - `PropertyImage`: imagen de una propiedad (tenant). Guarda solo metadatos (clave de almacenamiento, tipo, tamaño, orden); el archivo vive en el almacenamiento. `Property` controla la galería (`AddImage`, `RemoveImage`) y su tope de 10.
 - `Inquiry`: solicitud de informes de una propiedad (tenant, agregado). Guarda los datos del prospecto, su pregunta, el estado (`New`, `InProgress`, `Closed`) y el título de la propiedad al momento de la solicitud. Controla su historial (`InquiryFollowUp`: respuesta o nota, con el nombre del autor al momento de escribirla) con tope de 200 registros; una respuesta pasa el estado a `InProgress`.
 - `Plan` (catálogo de la plataforma, sin tenant) y `Subscription` (contratación de una cuenta, con tenant): la monetización; ver «Planes, suscripciones y destacados». `Property` lleva además `FeaturedUntil`.
-- `PropertyType`, `OperationType`, `PropertyStatus`, `CurrencyCode`, `PlanKind`, `PlanAudience`, `BillingPeriod`: enumeraciones guardadas como texto.
+- `Advertisement` (catálogo de la plataforma, sin tenant): un anuncio de la barra lateral derecha, con `AdPlacement` (banderas) y `AdStatus` (calculado); ver «Publicidad en la barra lateral derecha». `PropertyStatus`, `CurrencyCode`, `PlanKind`, `PlanAudience`, `BillingPeriod`: enumeraciones guardadas como texto.
 - `UserRole`: `PlatformAdmin`, `AgencyAdmin`, `Supervisor`, `Seller` (vendedor), `Client`. El rol se guarda como texto, así que añadir valores no requirió migración.
 - `DomainException`: violación de una regla del dominio.
 
@@ -133,6 +133,20 @@ Para que una búsqueda como «casas en venta en Polanco» pueda llevar a ALHECAS
 - **Limitación importante (sin SSR):** la web es una aplicación de una sola página sin renderizado en servidor, así que las etiquetas se ponen con JavaScript. Google las ejecuta; muchos rastreadores y las vistas previas al compartir en redes (WhatsApp, Facebook) **no**. El renderizado en servidor es el siguiente paso y es lo que cierra esa brecha; las direcciones limpias, el catálogo y el mapa del sitio ya quedan listos para él.
 - **Salvedades:** dos usuarios que den de alta a la vez la misma ciudad nueva pueden chocar con el índice único (el segundo recibe un error y reintenta). «Ciudad de México» como ciudad no se trata como alias de la entidad (se captura como ciudad aparte). No se publica el catálogo completo, solo lo que tiene propiedades visibles.
 
+### Publicidad en la barra lateral derecha
+
+Las páginas muestran una barra lateral derecha con anuncios que **solo administra el administrador de plataforma** (`/publicidad`). Es publicidad **propia** de la plataforma: no hay anunciantes con cuenta, facturación ni autoservicio.
+
+- **Modelo:** `Advertisement` es del **catálogo de la plataforma** (como `Plan`): sin inmobiliaria, con borrado lógico. Guarda el contenido (título, texto, botón y enlace, la imagen como clave de almacenamiento y tipo), las páginas, el orden, la vigencia y las cifras (`ViewCount`, `ClickCount`). Las páginas son una enumeración con banderas (`[Flags] AdPlacement`: `Landing`, `Zones`, `PropertyDetail`, `AgencyPage`, `Workspace`) guardada como un entero; la API las expone como una lista de nombres. El estado (`Inactive`, `Scheduled`, `Active`, `Expired`) **no se guarda**: se calcula con la fecha de hoy.
+- **Permisos:** el catálogo (`/api/advertisements`) exige el rol `PlatformAdmin` en el controlador y el servicio lo vuelve a comprobar (`ForbiddenException`). Lo público (`/api/public/ads`) es anónimo, con el límite de solicitudes por IP, y solo devuelve título, texto, botón, enlace e indicador de imagen: nunca las cifras, las fechas ni las páginas.
+- **Vigencia:** `startsOn` y `endsOn` son **días** (`DateOnly`), ambos incluidos, y se comparan con la fecha de hoy **en UTC** (`TimeProvider`), no con la zona horaria del administrador ni del visitante: un anuncio que «termina el 31» puede dejar de verse unas horas antes en México. Sin fechas no vence.
+- **Qué se muestra:** hasta **6** anuncios por página, activos y vigentes, por `sortOrder` y después por antigüedad. Se pide el de la página donde está el visitante (`Landing`, `Zones`, `PropertyDetail`, `AgencyPage` o `Workspace`).
+- **Seguridad:** el enlace solo puede ser `http` o `https` con dominio (se valida con la misma regla que los enlaces del perfil de la inmobiliaria, así que `javascript:` y `data:` no pasan). **No se admite HTML ni scripts**: todo se muestra como texto con la interpolación de Angular. Los enlaces se abren en otra pestaña con `rel="noopener noreferrer sponsored"`. No hay una dirección de redirección propia: el botón apunta directo al destino y el clic se cuenta con una solicitud aparte. La imagen se valida por su contenido (JPEG, PNG o WebP de hasta 5 MB, igual que las fotos de las propiedades) y se sirve con `nosniff` y `ETag`.
+- **Imágenes:** usan `IImageStorage` como las de las propiedades. La dirección pública de la imagen se sirve aunque el anuncio esté apagado, programado o vencido, para que el administrador la vea al editarlo (la etiqueta `<img>` no puede mandar el token); el identificador es un Guid y solo lo conoce quien administra el anuncio. Al reemplazar o quitar la imagen se borra el archivo anterior.
+- **Vistas y clics:** son un incremento **atómico** en la base de datos (`ExecuteUpdateAsync`, sin leer ni guardar la entidad), solo para anuncios que se muestran hoy. La web cuenta **una vista por anuncio y por página abierta** (cuando se muestra la barra) y un clic cada vez que se pulsa el botón (también con el botón central del ratón).
+- **Web:** `app-ad-layout` (`features/advertising/ad-layout`) envuelve el contenido de la portada, las zonas, el detalle público, las publicaciones de una inmobiliaria y el área de trabajo (en el marco `Shell`). El contenido va proyectado en un contenedor (`@container`): las cuadrículas de adentro usan las variantes `@xl:`, `@3xl:`… de Tailwind, porque el espacio que les queda depende de si la barra está. Cada página pide sus anuncios con su `placement`.
+- **Pantallas angostas:** la barra **no se muestra** por debajo de 1,024 px (1,280 px en el área de trabajo, que ya tiene el menú lateral) y **ni siquiera se piden los anuncios**, para no contar vistas que nadie vio. Si se ensancha la ventana, se piden entonces (una sola vez por página). Si la página no tiene anuncios vigentes, o la solicitud falla, no se reserva espacio y el contenido ocupa todo el ancho; un fallo nunca muestra error.
+- **Salvedades:** las cifras son aproximadas (sin filtrar robots, sin deduplicar visitas, sin límite por visitante; solo frena el límite de solicitudes por IP), así que no sirven para facturar. No hay recorte ni redimensionado de la imagen (se recorta con `object-cover` en proporción 16:9). La barra se pide con JavaScript en el navegador: no existe en el HTML inicial ni la ven los buscadores (es lo esperado). No hay estadísticas por día ni por página, solo totales.
 ### Planes, suscripciones y destacados
 
 Así se monetiza el portal. El administrador de plataforma crea **planes** (`/planes`) y registra las **contrataciones** de cada cuenta (`/suscripciones`).
@@ -209,7 +223,7 @@ web/src/app/
 ├── shared/                Componentes reutilizables (modal, paginador, toast, alerta de error) y utilidades
 ├── layout/                Marco de la aplicación con el menú lateral
 └── features/              Una carpeta por funcionalidad, con carga diferida (lazy)
-    ├── auth/login/
+    ├── advertising/       Administración de anuncios (`/publicidad`) y la barra lateral `app-ad-layout`
     ├── home/
     ├── landing/           Portada pública con el catálogo de propiedades publicadas
     ├── properties/        Inventario de propiedades (lista, formulario, detalle)
@@ -253,7 +267,7 @@ web/src/app/
 | Crear planes y registrar o cancelar contrataciones | Sí (`/api/plans`, `/api/billing/accounts/...`) | Sin acceso | Sin acceso |
 | Ver el plan y el uso de la propia cuenta | Sin acceso (no tiene cuenta) | Sí (`GET /api/billing/me`) | `Supervisor` y `Seller`: sí. `Client`: sin acceso |
 | Destacar o quitar el destacado de una propiedad | Sí, con el paquete de la cuenta de la propiedad | Solo las de su inmobiliaria | `Supervisor` y `Seller`: solo las de su inmobiliaria. `Client`: sin acceso |
-| Registrarse y publicar gratis | Sin acceso (no aplica) | Público, sin sesión: `POST /api/auth/register` crea un espacio `Individual` con un usuario `AgencyAdmin` (tope de propiedades; no administra usuarios) | Público, sin sesión (igual) |
+| Administrar los anuncios de la barra lateral (`/api/advertisements`, pantalla `/publicidad`) | Sí | Sin acceso | Sin acceso | Sin acceso (no aplica) | Público, sin sesión: `POST /api/auth/register` crea un espacio `Individual` con un usuario `AgencyAdmin` (tope de propiedades; no administra usuarios) | Público, sin sesión (igual) |
 
 Nadie puede cambiar su propio rol, desactivarse ni eliminarse.
 
@@ -288,7 +302,7 @@ Lo que este alcance **no** incluye, para que nadie lo dé por hecho:
 - **Pasarela de pagos real:** la compra con tarjeta funciona, pero contra una simulación que no mueve dinero (y que por eso exige `Payments:AllowSimulated=true` fuera de Desarrollo). Tampoco hay facturación ni renovación automática, y los precios del seed son ilustrativos. Una inmobiliaria sin plan contratado sigue sin tope hasta que el administrador le asigne uno.
 - **Calculadora hipotecaria informativa:** es una estimación, no una oferta. No calcula el CAT, no usa tasas reales de ningún banco (la tasa, el plazo y los gastos que trae son ejemplos editables), no contempla tasas variables ni pagos extra, no incluye impuestos ni seguros obligatorios más allá del seguro mensual opcional que capture el usuario, y no persiste nada (se pierde al recargar). La pantalla lo avisa con `app-mortgage-disclaimer`: los cálculos son solo un parámetro para darse una idea y no una promesa, y para conocer las condiciones reales hay que consultar al banco o institución de financiamiento.
 - **Perfil de la inmobiliaria:** no hay moderación del contenido que el administrador captura (descripción, enlaces, logotipo), no se verifica que el sitio o las redes existan ni que sean de la inmobiliaria, y no hay recorte ni redimensionado del logotipo (se muestra tal cual, ajustado al recuadro). Los datos y el logotipo se guardan en dos solicitudes, sin transacción entre ambas. Un particular no tiene página ni perfil. El horario es texto libre, sin días ni horas estructurados.
-- **Despliegue:** no hay Dockerfile ni pipeline de CI.
+- **Publicidad:** es propia de la plataforma, sin anunciantes, facturación ni autoservicio. Las vistas y los clics son aproximados (sin filtrar robots ni visitas repetidas) y la vigencia se mide en días UTC. Hay un máximo de 6 anuncios por página, no se admite HTML ni scripts, la barra no se muestra por debajo de 1,024 px y no hay estadísticas por día ni por página. Ver «Publicidad en la barra lateral derecha». ni pipeline de CI.
 
 ## Evolución prevista
 

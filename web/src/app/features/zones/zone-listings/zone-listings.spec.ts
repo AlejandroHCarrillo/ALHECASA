@@ -222,4 +222,14 @@ describe('ZoneListings', () => {
 
     expect(listing().request.params.get('page')).toBe('2');
   });
+
+  it('puts the advertising sidebar of its page (Zones) next to the content', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      await open('/venta/guadalajara');
+      http.expectOne((r) => r.url === `${environment.apiUrl}/public/ads` && r.params.get('placement') === 'Zones');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

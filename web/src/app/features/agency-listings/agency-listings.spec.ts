@@ -197,4 +197,15 @@ describe('AgencyListings', () => {
       expect(root(harness).querySelectorAll('app-public-property-card')).toHaveLength(1);
       expect(root(harness).querySelector('app-error-alert')).toBeNull();
     });
-  });});
+  });
+
+  it('puts the advertising sidebar of its page (AgencyPage) next to the content', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      await open('agency-7');
+      http.expectOne((r) => r.url === `${environment.apiUrl}/public/ads` && r.params.get('placement') === 'AgencyPage');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

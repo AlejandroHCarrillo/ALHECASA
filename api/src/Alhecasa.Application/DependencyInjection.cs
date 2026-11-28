@@ -1,3 +1,4 @@
+using Alhecasa.Application.Advertising;
 using Alhecasa.Application.Agencies;
 using Alhecasa.Application.Auth;
 using Alhecasa.Application.Billing;
@@ -34,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<IPlanService, PlanService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IAdvertisementService, AdvertisementService>();
+        services.AddScoped<IPublicAdvertisementService, PublicAdvertisementService>();
         services.AddScoped<ILocationResolver, LocationResolver>();
         services.AddScoped<ILocationService, LocationService>();
         services.AddScoped<IZoneService, ZoneService>();
