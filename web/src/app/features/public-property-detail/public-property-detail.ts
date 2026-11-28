@@ -10,6 +10,7 @@ import { ErrorAlert } from '../../shared/components/error-alert/error-alert';
 import { LikeButton } from '../../shared/components/like-button/like-button';
 import { LocationMap } from '../../shared/components/location-map/location-map';
 import { Logo } from '../../shared/components/logo/logo';
+import { Footer } from '../../shared/components/footer/footer';
 import { SeoService } from '../../shared/services/seo.service';
 import { resolveApiError } from '../../shared/utils/api-error';
 import { imageUrl } from '../../shared/utils/image-url';
@@ -24,7 +25,7 @@ import { AMENITY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from '../prope
  */
 @Component({
   selector: 'app-public-property-detail',
-  imports: [AdLayout, RouterLink, DecimalPipe, ErrorAlert, InquiryFormModal, LikeButton, LocationMap, Logo],
+  imports: [Footer, AdLayout, RouterLink, DecimalPipe, ErrorAlert, InquiryFormModal, LikeButton, LocationMap, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './public-property-detail.html',
 })

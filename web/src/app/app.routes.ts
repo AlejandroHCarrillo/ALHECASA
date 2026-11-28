@@ -105,6 +105,12 @@ export const routes: Routes = [
         title: 'Publicidad · ALHECASA',
         loadChildren: () => import('./features/advertising/advertising.routes').then((m) => m.ADVERTISING_ROUTES),
       },
+      {
+        path: 'configuracion',
+        canActivate: [roleGuard(UserRole.PlatformAdmin)],
+        title: 'Configuración · ALHECASA',
+        loadChildren: () => import('./features/site-settings/site-settings.routes').then((m) => m.SITE_SETTINGS_ROUTES),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

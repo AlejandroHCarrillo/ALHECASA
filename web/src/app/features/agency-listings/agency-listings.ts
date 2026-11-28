@@ -6,6 +6,7 @@ import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ErrorAlert } from '../../shared/components/error-alert/error-alert';
 import { Logo } from '../../shared/components/logo/logo';
+import { Footer } from '../../shared/components/footer/footer';
 import { Paginator } from '../../shared/components/paginator/paginator';
 import { PagedResult } from '../../shared/models/paged-result';
 import { SeoService } from '../../shared/services/seo.service';
@@ -25,7 +26,7 @@ const PAGE_SIZE = 12;
  */
 @Component({
   selector: 'app-agency-listings',
-  imports: [AdLayout, RouterLink, AgencyHeader, ErrorAlert, Logo, Paginator, PublicPropertyCard],
+  imports: [Footer, AdLayout, RouterLink, AgencyHeader, ErrorAlert, Logo, Paginator, PublicPropertyCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agency-listings.html',
 })

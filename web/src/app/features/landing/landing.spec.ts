@@ -149,13 +149,13 @@ describe('Landing', () => {
     expect(links.some((a) => a.textContent?.trim() === 'Casa enlazada')).toBe(true);
   });
 
-  it('links to the login in the header, the introduction and the closing section', async () => {
+  it('links to the login in the header, the introduction, the closing section and the footer', async () => {
     const fixture = await open();
     http.expectOne((r) => r.url === URL).flush(page([]));
     fixture.detectChanges();
 
     const links = Array.from(fixture.nativeElement.querySelectorAll('a[href="/login"]') as NodeListOf<HTMLAnchorElement>);
-    expect(links).toHaveLength(3);
+    expect(links).toHaveLength(4);
     expect(links.every((a) => a.textContent?.includes('Iniciar sesión'))).toBe(true);
   });
 

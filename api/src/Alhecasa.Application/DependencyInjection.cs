@@ -7,6 +7,7 @@ using Alhecasa.Application.Dashboard;
 using Alhecasa.Application.Inquiries;
 using Alhecasa.Application.Locations;
 using Alhecasa.Application.Properties;
+using Alhecasa.Application.Settings;
 using Alhecasa.Application.Users;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAdvertisementService, AdvertisementService>();
         services.AddScoped<IPublicAdvertisementService, PublicAdvertisementService>();
+        services.AddScoped<ISiteSettingsService, SiteSettingsService>();
+        services.AddScoped<IPublicSiteSettingsService, PublicSiteSettingsService>();
         services.AddScoped<ILocationResolver, LocationResolver>();
         services.AddScoped<ILocationService, LocationService>();
         services.AddScoped<IZoneService, ZoneService>();

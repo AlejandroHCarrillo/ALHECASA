@@ -82,6 +82,7 @@ public static class DatabaseInitializer
         var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseSeeder");
 
         await EnsurePlansAsync(db, logger, cancellationToken);
+        await EnsureSiteSettingsAsync(db, logger, cancellationToken);
 
         if (options.PlatformAdmin is { IsConfigured: true } admin)
         {
@@ -197,6 +198,32 @@ public static class DatabaseInitializer
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded the plan catalog with {Count} plans (free plan and examples).", plans.Count);
     }
+    /// <summary>
+    /// Siembra la configuración del sitio la primera vez (cuando no existe) con datos de ejemplo, para que el pie de página se vea
+    /// completo. Son datos ficticios: el administrador de plataforma debe cambiarlos en «Configuración». Después no vuelve a tocarlos.
+    /// </summary>
+    private static async Task EnsureSiteSettingsAsync(AlhecasaDbContext db, ILogger logger, CancellationToken cancellationToken)
+    {
+        if (await db.SiteSettings.IgnoreQueryFilters().AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        db.SiteSettings.Add(new SiteSettings(new SiteSettingsData(
+            CompanyName: "ALHECASA Plataforma Inmobiliaria, S.A. de C.V.",
+            ContactEmail: "contacto@alhecasa.example",
+            PrivacyEmail: "privacidad@alhecasa.example",
+            WhatsAppNumber: "5215512345678",
+            SupportHours: "Lunes a sábado de 9:00 a 19:00 h",
+            Address: "Av. Ejemplo 123, Col. Centro, C.P. 44100, Guadalajara, Jal.",
+            FacebookUrl: "https://www.facebook.com/alhecasa",
+            InstagramUrl: "https://www.instagram.com/alhecasa",
+            XUrl: "https://x.com/alhecasa",
+            YouTubeUrl: "https://www.youtube.com/@alhecasa")));
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded the site settings with example data (change them in Configuración).");
+    }
+
     /// <summary>
     /// Pone la ubicación a las propiedades de ejemplo que se sembraron antes de que existieran las coordenadas.
     /// Solo toca las que no tienen ninguna; en desarrollo, una propiedad de ejemplo a la que se le quite la ubicación la recupera al reiniciar.

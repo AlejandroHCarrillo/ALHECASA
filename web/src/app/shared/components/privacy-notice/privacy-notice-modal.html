@@ -42,6 +42,11 @@
         Puedes pedir en cualquier momento acceder a tus datos, corregirlos, cancelarlos u oponerte a su uso (derechos ARCO).
         Si eres usuario con cuenta, también puedes corregir tus datos y tus publicaciones desde tu perfil.
       </p>
+      @if (contactEmail(); as email) {
+        <p data-testid="privacy-contact">
+          Para ejercer estos derechos escribe a <a class="link link-primary" [href]="'mailto:' + email">{{ email }}</a>.
+        </p>
+      }
     </section>
 
     <p class="text-xs text-base-content/60">

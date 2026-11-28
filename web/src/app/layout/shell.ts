@@ -77,6 +77,13 @@ const MENU_GROUPS: MenuItem[][] = [
       icon: 'fa-rectangle-ad',
       roles: [UserRole.PlatformAdmin],
     },
+    {
+      // Datos de la empresa que se muestran en el pie de página (razón social, contacto, redes).
+      label: 'Configuración',
+      route: '/configuracion',
+      icon: 'fa-gear',
+      roles: [UserRole.PlatformAdmin],
+    },
   ],
 ];
 

@@ -228,7 +228,8 @@ describe('PublicPropertyDetail', () => {
     http.expectOne(detailUrl('p-1')).flush(sample());
     harness.detectChanges();
 
-    expect(root(harness).querySelectorAll('a[href="/login"]')).toHaveLength(1);
+    // Uno en el encabezado y otro en el pie de página.
+    expect(root(harness).querySelectorAll('a[href="/login"]')).toHaveLength(2);
   });
   it('offers "Pedir informes" and opens the request form for that property', async () => {
     const harness = await open();

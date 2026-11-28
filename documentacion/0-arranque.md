@@ -57,6 +57,13 @@ El frontend en desarrollo apunta a la API en `http://localhost:5156/api` (`web/s
 - Para probarla: entra como `admin@alhecasa.local` (administrador de plataforma), abre **Publicidad** en el menú (`/publicidad`), agrega un anuncio con título, botón, enlace `https://…` y al menos una página, y súbele una imagen. Sale en la portada (`/`) sin sesión, a la derecha del catálogo, **en una ventana de al menos 1,024 px de ancho** (en el área de trabajo, de al menos 1,280 px). En pantallas angostas la barra no se muestra.
 - Las vistas se suman cuando la barra se muestra y los clics al pulsar el botón; se ven en el detalle del anuncio.
 - La vigencia se mide en días **UTC**: un anuncio que empieza «hoy» puede aparecer unas horas antes de medianoche, hora de México.
+### Pie de página y Configuración
+
+- La migración `AddSiteSettings` crea la tabla de configuración. En Desarrollo se aplica sola al arrancar la API; una API iniciada antes de este cambio **necesita reiniciarse** (si no, `/api/public/settings` falla y el pie de página solo muestra «ALHECASA»).
+- Al arrancar, la API siembra **datos ficticios** (razón social, correos `…@alhecasa.example`, un WhatsApp inventado, horario, dirección y redes de ejemplo) si la configuración está vacía. Se ven en el pie de página de la portada (`/`), las zonas, el detalle y las publicaciones de una inmobiliaria.
+- Para cambiarlos: entra como `admin@alhecasa.local`, abre **Configuración** en el menú (`/configuracion`), edita y guarda. El pie de página se actualiza al instante en esa misma sesión. Lo que dejes vacío no se muestra.
+- **Antes de publicar** reemplaza todos los datos de ejemplo y revisa con un asesor legal el aviso de privacidad y los términos y condiciones.
+
 ### Catálogo de demostración (Goldita y Osito)
 
 Con la clave `Seed:DemoCatalog:Password` configurada, la API crea al arrancar dos inmobiliarias ficticias con su personal y 10 anuncios publicados (5 cada una, 2 fotos por anuncio). Sin la clave no se siembra nada. Es idempotente: no duplica ni resucita lo que se haya borrado.

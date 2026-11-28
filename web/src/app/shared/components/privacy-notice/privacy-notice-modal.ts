@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Modal } from '../modal/modal';
 
 /**
@@ -12,5 +12,8 @@ import { Modal } from '../modal/modal';
   templateUrl: './privacy-notice-modal.html',
 })
 export class PrivacyNoticeModal {
+  /** Correo donde se piden los derechos ARCO. Si no se da, el aviso no muestra ninguno. */
+  readonly contactEmail = input<string | null>(null);
+
   readonly closed = output<void>();
 }

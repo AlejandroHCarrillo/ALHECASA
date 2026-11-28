@@ -109,6 +109,15 @@ describe('Shell menu', () => {
     }
   });
 
+  it('only the platform administrator manages the settings', () => {
+    expect(open(UserRole.PlatformAdmin)).toContain('Configuración');
+
+    for (const role of [UserRole.AgencyAdmin, UserRole.Supervisor, UserRole.Seller, UserRole.Client]) {
+      TestBed.resetTestingModule();
+      expect(open(role)).not.toContain('Configuración');
+    }
+  });
+
   it('only the platform administrator manages the advertising', () => {
     expect(open(UserRole.PlatformAdmin)).toContain('Publicidad');
 
